@@ -1,21 +1,93 @@
-# Workspace Rental
+# Workspace Rental — WordPress Theme + Management Plugin
 
-A small WordPress site for renting out private offices and dedicated desks: a public
-marketing site plus a staff dashboard for workspaces, customers and reservations.
+A **live, deployed WordPress project**: a public marketing site for renting private
+offices and dedicated desks, plus a custom staff dashboard for managing workspaces,
+customers and reservations.
+
+**Live site:** https://worksphase.infinityfree.me
+**Repository:** https://github.com/baphus/wordpress-local
+
 No online payments — inquiries are confirmed by staff and paid offline.
+
+---
+
+## What this project demonstrates
+
+This is a complete, self-built WordPress build: a custom **plugin** for the business
+logic and a custom **theme** for the public site, deployed to real hosting through a
+CI/CD pipeline. Nothing is a page-builder template.
+
+### WordPress development
+
+- **Custom plugin (`workspace-rental`)** — the whole data layer, dashboard and inquiry
+  form, written as a small set of focused classes with no external dependencies.
+- **Custom theme (`workspace-rental`)** — hand-written PHP templates, a design system
+  built on CSS custom properties, and an enqueued-asset setup that loads only the
+  stylesheets each page needs.
+- **Custom post types & post meta** — `wr_workspace`, `wr_customer`, `wr_reservation`
+  and `wr_messages` are registered as custom post types and store their fields in post
+  meta. **No custom database tables**, so the data is portable and survives any normal
+  WordPress export/import.
+- **Custom admin dashboard** — a full staff UI inside wp-admin: its own sidebar, top
+  bar, light/dark themes, a client-side command-palette search, and list tables with
+  search, filters, sorting and pagination.
+- **Custom capabilities & roles** — a `rental_staff` role with a dedicated
+  `manage_workspace_rentals` capability; administrators inherit it. The Settings screen
+  is locked to `manage_options`.
+- **WordPress APIs used correctly** — nonces on every form, capability checks before
+  every action, `sanitize_*`/`esc_*` on all input and output, `wp_safe_redirect`,
+  `admin_post.php` handlers, `media_handle_upload` for workspace photos, the Customizer
+  API for contact details, and `wp_enqueue_script`/`wp_enqueue_style` for assets.
+- **Security-minded** — a honeypot field on the public inquiry form, an allowlist for
+  accepted uploads (images only), and every query scoped to the user's capability.
+
+### Full-stack practice
+
+- **Business logic written and tested** — reservation conflict rules (inclusive date
+  overlap, status-aware), rate × units pricing with day/month units, and email-based
+  customer reuse, all covered by two smoke-test scripts.
+- **Automated testing** — a WP-CLI business-logic suite and an HTTP flow suite that
+  exercise dashboard CRUD, approve/reject, staff access and the public inquiry form.
+- **Local development workflow** — one-command setup and start scripts that provision
+  the database, install WordPress, activate the theme/plugin and seed demo data.
+- **Design system** — the brand palette and type scale live as CSS custom properties, so
+  the public site and the dashboard share one visual language.
+
+### DevOps
+
+- **Git + GitHub** with a `.gitignore` that keeps WordPress core, `wp-config.php`,
+  uploads, database dumps and other plugins/themes out of the repository — only the
+  custom theme and plugin are versioned.
+- **GitHub Actions CI/CD** — every push to `main` runs a PHP syntax check and then
+  deploys the custom theme and plugin to InfinityFree over FTP.
+  - Safe by default: **no remote deletions** (`dangerous-clean-slate` disabled), a
+    lint gate that aborts before upload on any syntax error, and credentials stored
+    only in GitHub Secrets.
+  - The workflow never touches WordPress core, `wp-config.php`, `uploads/` or the
+    database.
+  - Deploys are scoped to the two custom directories and only trigger when their
+    files change.
+- **Deployment documentation** — setup steps, secrets, first-deploy instructions and
+  troubleshooting in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+---
 
 ## What is in this repo
 
 ```
-design.txt                      Design system for the staff dashboard (Genesis)
-scripts/                        Local tooling (setup, start, seed, smoke tests)
+design.md                        Design system for the staff dashboard
+scripts/                         Local tooling (setup, start, seed, smoke tests)
 site/wp-content/plugins/workspace-rental/   Business logic: data, dashboard, inquiry form
-site/wp-content/themes/workspace-rental/    Public site: landing, workspaces, rates, about, contact
-docs/MVP.md                     Requirements, decisions and architecture notes
+site/wp-content/themes/workspace-rental/    Public site: landing, workspaces, blog, about, contact
+docs/MVP.md                      Requirements, decisions and architecture notes
+docs/DEPLOYMENT.md               Hosting setup, CI/CD and deployment guide
+.github/workflows/deploy.yml     GitHub Actions deployment workflow
 ```
 
 Everything else under `site/` (WordPress core, `wp-config.php`, uploads, other themes
 and plugins) is local-only and ignored by git.
+
+---
 
 ## Run it locally
 
@@ -51,6 +123,8 @@ php tools/wp-cli.phar --path=site eval-file scripts/smoke-test.php
 
 Both scripts clean up after themselves. `scripts/smoke-admin.ps1` needs the site running.
 
+---
+
 ## How it works
 
 - **Plugin `workspace-rental`** — everything about rental data.
@@ -61,6 +135,8 @@ Both scripts clean up after themselves. `scripts/smoke-admin.ps1` needs the site
   - `WR_Admin`: the staff dashboard in wp-admin (`Rentals` menu, own shell: sidebar + top
     bar, light and dark themes). All form posts and redirects run on `admin_init`, so
     notices and validation errors work.
+  - `WR_Table`: reusable list-table component (search, filters, sorting, pagination)
+    shared by the dashboard list screens.
   - `WR_Stats`: dashboard metrics derived from live data — the 12-month booked-value
     series, revenue trends, occupancy, upcoming bookings and the latest reservations.
   - Role `rental_staff` with capability `manage_workspace_rentals`; administrators also get
@@ -79,6 +155,25 @@ Both scripts clean up after themselves. `scripts/smoke-admin.ps1` needs the site
   dates for the same workspace (inclusive dates). Rejected, Cancelled and Completed do not.
   The inquiry form rejects conflicts immediately; approving re-checks them.
   Amount = rate × units (days inclusive, months whole with a minimum of 1), editable.
+
+---
+
+## Deployment
+
+The site is deployed to **InfinityFree** automatically by GitHub Actions.
+
+```powershell
+git add .
+git commit -m "Update reservation management"
+git push origin main
+```
+
+A push to `main` runs the workflow: PHP syntax check → upload the changed theme and
+plugin files to the live host. The live site picks up the new code.
+
+Full setup and troubleshooting: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+---
 
 ## Placeholder photos
 
@@ -113,29 +208,24 @@ The seeder also copies `space-*.jpg` into the media library as each demo workspa
 photo. Replace them with real photos any time: upload a photo on a workspace in the
 dashboard (it becomes the workspace photo) or overwrite the files above.
 
-## Moving to a real WordPress host
-
-1. On the host, install WordPress (any standard host with PHP 8.1+ and MySQL).
-2. Zip and upload `site/wp-content/plugins/workspace-rental/` and
-   `site/wp-content/themes/workspace-rental/`, then activate both.
-   - In the dashboard: Plugins → Activate **Workspace Rental**, Appearance → Themes →
-     Activate **Workspace Rental**.
-3. Create the pages: Home (front page), About (template **About**), Blog (empty page),
-   Contact (template **Contact**); set Settings → Reading to a static front page with
-   **Blog** as the posts page, and Settings → Permalinks to **Post name**. (The seed
-   script does this automatically with the blog at `/rates/`.)
-4. Optional: create staff accounts with the **Rental Staff** role.
-5. Set contact details in Appearance → Customize → Contact details and the currency in
-   Rentals → Settings.
-
-The data model is plain WordPress posts and post meta, so a normal database export/import
-(or a plugin such as All-in-One WP Migration) carries everything. No custom tables.
+---
 
 ## Not included
 
 - No emails are sent (inquiry notifications, confirmations) — skipped for the MVP.
 - No online payments — payment is arranged offline.
-- No customer logins, no pagination in the dashboard lists, one staff role. The top-bar
-  search is a client-side command palette over the records already loaded on the page.
-- The `design.txt` secondary green is reserved for the design-system highlight and is not
+- No customer logins, one staff role. The top-bar search is a client-side command
+  palette over the records already loaded on the page.
+- The `design.md` secondary green is reserved for the design-system highlight and is not
   used in the interface.
+
+## Hosting notes
+
+Deployed on InfinityFree free hosting. Two platform constraints worth knowing:
+
+- **FTPS is not usable from GitHub Actions** on this host (its FTPS server rejects the
+  TLS session resumption the Node-based client needs), so the workflow deploys over
+  plain FTP. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the details and the
+  options if encryption is needed.
+- **InfinityFree injects a JavaScript cookie challenge** on free subdomains. Real
+  browsers pass it automatically; automated HTTP clients (and some bots) will not.

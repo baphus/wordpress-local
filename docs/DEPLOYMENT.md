@@ -3,6 +3,8 @@
 This project deploys the **custom theme** and **custom plugin** to InfinityFree
 automatically through GitHub Actions whenever you push to `main`.
 
+**Live site:** https://worksphase.infinityfree.me
+
 WordPress core, `wp-config.php`, `uploads/` and the database are **never** touched by
 the deployment.
 
@@ -14,6 +16,7 @@ are redacted here because this repository is public.
 
 | Setting | Value |
 | --- | --- |
+| Live site | https://worksphase.infinityfree.me |
 | FTP host | your InfinityFree FTP host (from the control panel) |
 | FTP username | your InfinityFree FTP username (from the control panel) |
 | FTP password | stored only in GitHub Secrets |
