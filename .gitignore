@@ -20,3 +20,38 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# Secrets and local configuration (never commit these)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.ppk
+.ftpconfig
+.ftp-deploy-sync-state.json
+
+# Database dumps and archives
+*.sql
+*.sql.gz
+*.dump
+*.zip
+*.tar
+*.tar.gz
+
+# WordPress local/debug artefacts
+wp-content/debug.log
+site/wp-content/debug.log
+site/wp-content/upgrade/
+site/wp-content/upgrade-temp-backup/
+site/wp-content/cache/
+
+# Local editor / IDE settings
+.idea/
+.vscode/
+*.swp
+*~
+
+# Composer / npm (only if they are ever added)
+/vendor/
+/node_modules/

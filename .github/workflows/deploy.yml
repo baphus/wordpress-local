@@ -1,0 +1,158 @@
+name: Deploy to InfinityFree
+
+# Deploys ONLY the custom theme and custom plugin to InfinityFree over FTPS.
+# WordPress core, wp-config.php, uploads/ and other plugins/themes are never touched.
+# Remote files are never deleted (dangerous-clean-slate is disabled).
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'site/wp-content/themes/workspace-rental/**'
+      - 'site/wp-content/plugins/workspace-rental/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch: {}   # allows a manual deploy from the Actions tab
+
+# Only one deploy at a time; never cancel a deploy that is already running.
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------- 1. lint
+  # Fails the run if any PHP file has a syntax error, so broken code never
+  # reaches the live site.
+  lint:
+    name: PHP syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+          tools: none
+
+      - name: Lint theme and plugin PHP files
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' file; do
+            if ! php -l "$file" > /dev/null; then
+              echo "::error file=$file::PHP syntax error"
+              fail=1
+            fi
+          done < <(find site/wp-content/themes/workspace-rental site/wp-content/plugins/workspace-rental -name '*.php' -print0)
+          if [ "$fail" -ne 0 ]; then
+            echo "PHP lint failed - deployment aborted."
+            exit 1
+          fi
+          echo "All PHP files passed lint."
+
+  # -------------------------------------------------------------- 2. deploy
+  deploy:
+    name: Deploy theme and plugin over FTPS
+    needs: lint
+    runs-on: ubuntu-latest
+    # Optional manual gate: create an environment called "production" in
+    # GitHub (Settings -> Environments) to require approval before deploying.
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required secrets are present
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::GitHub secret $name is not set."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the missing secrets in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "All three FTP secrets are configured."
+
+      - name: Deploy custom theme
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./site/wp-content/themes/workspace-rental/
+          server-dir: /htdocs/wp-content/themes/workspace-rental/
+          # Never delete remote files. This is the safe default and is stated
+          # explicitly so it can never be switched on by accident.
+          dangerous-clean-slate: false
+          # Skip files that are not part of the deployed code.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            **/Thumbs.db
+            **/node_modules/**
+            **/*.log
+            **/*.map
+            **/.env
+            **/.env.*
+            **/*.sql
+            **/wp-config.php
+          # Write a small state file inside the target so the action knows what
+          # it has uploaded. It lives in the theme/plugin folder, not the root.
+          state-name: .ftp-deploy-sync-state.json
+          log-level: standard
+
+      - name: Deploy custom plugin
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./site/wp-content/plugins/workspace-rental/
+          server-dir: /htdocs/wp-content/plugins/workspace-rental/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            **/Thumbs.db
+            **/node_modules/**
+            **/*.log
+            **/*.map
+            **/.env
+            **/.env.*
+            **/*.sql
+            **/wp-config.php
+          state-name: .ftp-deploy-sync-state.json
+          log-level: standard
+
+      - name: Deployment summary
+        run: |
+          echo "### Deployed to InfinityFree" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Item | Value |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Theme | /htdocs/wp-content/themes/workspace-rental/ |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Plugin | /htdocs/wp-content/plugins/workspace-rental/ |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Connection | FTPS (explicit TLS, port 21) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Remote deletions | Disabled |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "WordPress core, wp-config.php, uploads/ and the database were not modified." >> "$GITHUB_STEP_SUMMARY"
