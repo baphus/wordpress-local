@@ -97,6 +97,54 @@ The workflow fails fast with a clear message if any secret is missing.
 4. When the run is green, the **Deployment summary** at the bottom of the run confirms
    what was uploaded and that no remote deletions happened.
 
+## Seeding the live site's content
+
+The deployment uploads **code only** — the theme and plugin files. It does not create
+pages, set the front page, or add demo data, because those are database settings and
+the workflow deliberately never touches the database.
+
+`scripts/seed.php` does all of that locally, but it needs WP-CLI, which InfinityFree
+blocks (no SSH). So there is a browser-based equivalent: **`scripts/seed-live.php`**.
+
+### How to run it
+
+1. Upload `scripts/seed-live.php` to your WordPress root on the host — the folder that
+   contains `wp-config.php` (i.e. `/htdocs/`). Use the InfinityFree **File Manager** or
+   any FTP client.
+2. In your browser, log in to wp-admin **first** (`/wp-admin/`). The seeder requires an
+   administrator session.
+3. Open `https://worksphase.infinityfree.me/seed-live.php` and click **Run seeder**.
+4. Check the site, then **delete `seed-live.php`** from the host.
+
+### What it creates
+
+- the four pages (Home, About, Blog, Contact) with the correct slugs and templates
+- Settings → Reading: Home as the static front page, Blog as the posts page
+- theme contact details (only if you have not already customised them)
+- six workspaces, five customers and eight reservations
+- three blog posts in a new **News** category
+- featured images for the workspaces and posts, imported from the theme's `assets/img/`
+
+### Safety
+
+- It refuses to run unless you are logged in as an administrator **and** submit the
+  form with a valid nonce.
+- It is safe to re-run: pages are matched by slug, and demo data is only added once
+  (guarded by the `wr_demo_seeded` option).
+- It never deletes your content. The only deletion is the default "Hello world!" post,
+  and only on the very first run.
+- It is **not** deployed by the workflow — only the theme and plugin directories are
+  deployed, so `scripts/` never reaches the host on its own.
+
+### After seeding
+
+1. **Settings → Permalinks** → choose **Post name** → Save. (The seeder flushes rewrite
+   rules, but the permalink structure itself is a separate setting.)
+2. **Appearance → Customize → Contact details** — replace the placeholder email, phone
+   and address with your real ones.
+3. **Rentals → Settings** — confirm the currency symbol.
+4. Activate the **Workspace Rental** theme and plugin if you have not already.
+
 ## Future updates (the everyday workflow)
 
 1. Work locally, make your changes, test at `http://localhost:8080`.
