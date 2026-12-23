@@ -1,0 +1,22 @@
+# Local tooling and generated state
+/tools/
+/.local/
+
+# WordPress core, config, uploads and any other plugins/themes are not part of this repo.
+# Only the plugin and theme below are versioned.
+/site/*
+!/site/wp-content/
+/site/wp-content/*
+!/site/wp-content/plugins/
+/site/wp-content/plugins/*
+!/site/wp-content/plugins/workspace-rental/
+!/site/wp-content/themes/
+/site/wp-content/themes/*
+!/site/wp-content/themes/workspace-rental/
+/site/wp-content/uploads/
+/site/wp-content/debug.log
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.log
