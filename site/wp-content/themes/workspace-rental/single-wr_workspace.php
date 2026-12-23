@@ -15,6 +15,12 @@ if ( ! $wr_ws ) {
 
 $wr_available = 'available' === $wr_ws['status'] && ! $wr_ws['archived'];
 $wr_amenities = WR_Workspaces::AMENITIES;
+$wr_gallery = array(
+	array( $wr_ws['photo_url'], 'A view of ' . $wr_ws['name'], $wr_ws['photo_id'] ? (string) wp_get_attachment_image_url( $wr_ws['photo_id'], 'full' ) : '' ),
+	array( wr_theme_img( 'space-office-a.jpg' ), 'A quiet place to focus' ),
+	array( wr_theme_img( 'space-desk-d2.jpg' ), 'Shared workspace' ),
+	array( wr_theme_img( 'space-team-room.jpg' ), 'Room to meet and collaborate' ),
+);
 ?>
 
 <div class="container page-top">
@@ -24,16 +30,29 @@ $wr_amenities = WR_Workspaces::AMENITIES;
 <section class="section section--tight">
 	<div class="container ws-detail">
 		<div class="ws-detail__main">
-			<div class="ws-detail__media">
-				<?php if ( $wr_ws['photo_url'] ) : ?>
-					<img src="<?php echo esc_url( $wr_ws['photo_url'] ); ?>" alt="<?php echo esc_attr( $wr_ws['name'] ); ?>">
-				<?php else : ?>
-					<span class="ws-card__placeholder ws-card__placeholder--large">
-						<span class="ws-card__monogram"><?php echo esc_html( mb_substr( $wr_ws['name'], 0, 1 ) ); ?></span>
-						<span class="ws-card__kind"><?php echo esc_html( $wr_ws['type_label'] ); ?></span>
-					</span>
-				<?php endif; ?>
-			</div>
+			<section class="ws-gallery" aria-label="Workspace photos">
+				<div class="ws-gallery__lead">
+					<div>
+						<p class="overline">A closer look</p>
+						<h2 class="section-title">Find your way<br>into the work.</h2>
+					</div>
+					<span class="ws-gallery__count">01 <span>/</span> 04</span>
+				</div>
+				<div class="ws-gallery__grid">
+					<?php foreach ( $wr_gallery as $wr_index => $wr_photo ) : ?>
+						<figure class="ws-gallery__photo<?php echo 0 === $wr_index ? ' ws-gallery__photo--feature' : ''; ?>">
+							<button class="ws-gallery__zoom" type="button" data-full-image="<?php echo esc_url( $wr_photo[2] ?? ( $wr_photo[0] ?: wr_theme_img( 'space-desk-d1.jpg' ) ) ); ?>" data-image-alt="<?php echo esc_attr( $wr_photo[1] ); ?>" aria-label="Preview full-size image: <?php echo esc_attr( $wr_photo[1] ); ?>">
+								<img src="<?php echo esc_url( $wr_photo[0] ?: wr_theme_img( 'space-desk-d1.jpg' ) ); ?>" alt="<?php echo esc_attr( $wr_photo[1] ); ?>" <?php echo 0 === $wr_index ? 'fetchpriority="high"' : 'loading="lazy"'; ?> width="1200" height="800">
+								<span class="ws-gallery__zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></span>
+							</button>
+						</figure>
+					<?php endforeach; ?>
+				</div>
+			</section>
+			<dialog class="ws-image-preview" aria-label="Full-size workspace photo">
+				<form method="dialog"><button class="ws-image-preview__close" aria-label="Close image preview">×</button></form>
+				<img class="ws-image-preview__image" alt="">
+			</dialog>
 
 			<div class="ws-detail__head">
 				<div class="ws-card__tags">

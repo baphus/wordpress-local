@@ -13,7 +13,9 @@ $wr_phone = wr_theme_contact( 'phone' );
 	<div class="container">
 		<div class="footer-grid">
 			<div class="footer-brand">
-				<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a>
+				<a class="brand brand--footer" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
+					<img class="brand__logo" src="<?php echo esc_url( wr_theme_img( 'logo-full.png' ) ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="172" height="30" loading="lazy">
+				</a>
 				<p class="muted">Private offices and dedicated desks you can rent by the day or by the month. Simple rates, a clear booking process, and a team that replies.</p>
 			</div>
 
@@ -21,7 +23,7 @@ $wr_phone = wr_theme_contact( 'phone' );
 				<p class="overline">Explore</p>
 				<ul class="footer-list">
 					<li><a href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Workspaces</a></li>
-					<li><a href="<?php echo esc_url( wr_theme_page_url( 'rates' ) ); ?>">Rental rates</a></li>
+					<li><a href="<?php echo esc_url( wr_theme_blog_url() ); ?>">Blog</a></li>
 					<li><a href="<?php echo esc_url( wr_theme_page_url( 'about' ) ); ?>">About us</a></li>
 					<li><a href="<?php echo esc_url( wr_theme_page_url( 'contact' ) ); ?>">Contact</a></li>
 				</ul>

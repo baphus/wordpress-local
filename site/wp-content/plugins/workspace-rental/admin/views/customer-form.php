@@ -24,17 +24,25 @@ $cancel_url = $is_new
 	? WR_Admin::url( 'wr-customers' )
 	: WR_Admin::url( 'wr-customers', array( 'action' => 'view', 'id' => $id ) );
 
+$history = $is_new ? array() : WR_Reservations::for_customer( $id );
+
 WR_Admin::render_header( 'customers', $notice );
 ?>
 <div class="wr-page-head">
 	<div>
-		<a class="wr-back" href="<?php echo esc_url( $cancel_url ); ?>">← <?php echo $is_new ? 'Customers' : 'Customer'; ?></a>
+		<a class="wr-back" href="<?php echo esc_url( $cancel_url ); ?>"><?php wr_the_icon( 'arrow-left', 14 ); ?> <?php echo $is_new ? 'Customers' : 'Customer'; ?></a>
 		<h1 class="wr-page-title"><?php echo $is_new ? 'Add customer' : 'Edit customer'; ?></h1>
+		<?php if ( $is_new ) : ?>
+			<p class="wr-page-sub">Customers are records only — they don't log in. Inquiries with a matching email are linked automatically.</p>
+		<?php endif; ?>
 	</div>
 </div>
 
 <?php foreach ( $errors as $error ) : ?>
-	<div class="wr-notice wr-notice--error" role="alert"><?php echo esc_html( $error ); ?></div>
+	<div class="wr-notice wr-notice--error" role="alert">
+		<span class="wr-notice__icon" aria-hidden="true"><?php wr_the_icon( 'alert', 16 ); ?></span>
+		<span><?php echo esc_html( $error ); ?></span>
+	</div>
 <?php endforeach; ?>
 
 <form method="post" action="<?php echo esc_url( $is_new ? WR_Admin::url( 'wr-customers', array( 'action' => 'new' ) ) : WR_Admin::url( 'wr-customers', array( 'action' => 'edit', 'id' => $id ) ) ); ?>" class="wr-form-layout">
@@ -77,8 +85,32 @@ WR_Admin::render_header( 'customers', $notice );
 
 	<div class="wr-form-side">
 		<section class="wr-card wr-card--pad">
-			<h2 class="wr-card__title">Save</h2>
-			<p class="wr-hint">Customers with reservations can be archived but not deleted, so booking history stays intact.</p>
+			<h2 class="wr-card__title">Record</h2>
+			<dl class="wr-details">
+				<div>
+					<dt>Status</dt>
+					<dd>
+						<?php if ( $is_new ) : ?>
+							<?php wr_chip( 'available', 'New' ); ?>
+						<?php elseif ( $customer['archived'] ) : ?>
+							<?php wr_chip( 'archived', 'Archived' ); ?>
+						<?php else : ?>
+							<?php wr_chip( 'available', 'Active' ); ?>
+						<?php endif; ?>
+					</dd>
+				</div>
+				<div>
+					<dt>Reservations</dt>
+					<dd><?php echo esc_html( count( $history ) ); ?></dd>
+				</div>
+				<?php if ( ! $is_new ) : ?>
+					<div>
+						<dt>Customer since</dt>
+						<dd><?php echo esc_html( $customer['created'] ); ?></dd>
+					</div>
+				<?php endif; ?>
+			</dl>
+			<p class="wr-hint" style="margin-top: 16px">Customers with reservations can be archived but not deleted, so booking history stays intact.</p>
 		</section>
 	</div>
 

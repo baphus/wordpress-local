@@ -97,7 +97,7 @@ try {
 
     $r = Invoke-Req -Url (Url 'page=wr-dashboard')
     Check ($r.Status -eq 200 -and $r.Body -match 'class="wr-topbar"' -and $r.Body -match 'wr-admin-page') 'admin: dashboard renders with plugin shell'
-    Check ($r.Body -match '<a class="wr-logo"[^>]*>Workspace Rental</a>') 'admin: topbar logo shows the site name once'
+    Check ($r.Body -match 'class="wr-brand__name"[^>]*>WorksPhase<') 'admin: sidebar brand shows the site name'
     Check ($r.Body -match 'page=wr-settings') 'admin: Settings tab visible to administrator'
 
     # ------------------------------------------------------------------
@@ -299,8 +299,8 @@ try {
     Check ($badCurrency.Status -eq 200 -and $badCurrency.Body -match 'characters' -and $badCurrency.Body -match 'value="TOOLONGCODE"') 'settings: invalid currency redisplays form with error'
     $goodCurrency = Invoke-Req -Method POST -Url (Url 'page=wr-settings') -Data @("_wpnonce=$sNonce", 'wr_action=save_settings', 'currency=PHP')
     Check ($goodCurrency.Status -eq 302 -and $goodCurrency.Location -match 'wr_notice=settings') 'settings: valid currency redirects with notice'
-    $publicAfter = Invoke-Req -Url "$base/rates/"
-    Check ($publicAfter.Body -match 'All rates are in PHP') 'settings: public page uses the new currency label'
+    $publicAfter = Invoke-Req -Url "$base/workspaces/private-office-a/"
+    Check ($publicAfter.Body -match 'PHP1,500') 'settings: public workspace page uses the new currency label'
     $restoreCurrency = Invoke-Req -Method POST -Url (Url 'page=wr-settings') -Data @("_wpnonce=$sNonce", 'wr_action=save_settings', "currency=$peso")
     Check ($restoreCurrency.Status -eq 302) 'settings: currency restored'
 
@@ -317,7 +317,8 @@ try {
     Check ($staffHome.Status -eq 302 -and $staffHome.Location -match 'page=wr-dashboard') 'staff: wp-admin index redirects to rentals dashboard'
     $staffDash = Invoke-Req -Url (Url 'page=wr-dashboard') -Jar $staffJar
     Check ($staffDash.Status -eq 200 -and $staffDash.Body -match 'class="wr-topbar"' -and $staffDash.Body -notmatch 'page=wr-settings') 'staff: dashboard renders without Settings tab'
-    foreach ($p in @('wr-workspaces', 'wr-customers', 'wr-reservations')) {
+    Check ($staffDash.Body -match 'page=wr-messages') 'staff: Messages tab visible'
+    foreach ($p in @('wr-workspaces', 'wr-customers', 'wr-reservations', 'wr-messages')) {
         $pr = Invoke-Req -Url (Url "page=$p") -Jar $staffJar
         Check ($pr.Status -eq 200 -and $pr.Body -match 'class="wr-topbar"') "staff: can open $p"
     }
@@ -373,6 +374,84 @@ try {
     Check ($dashAfter.Body -match 'Smoke Inquiry') 'public: inquiry appears on the dashboard as a recent booking'
     Remove-Item -Force $pubJar -ErrorAction SilentlyContinue
     Invoke-Cleanup
+
+    # ------------------------------------------------------------------
+    # Contact page form -> Rentals -> Messages
+    # ------------------------------------------------------------------
+    $contactPage = Invoke-Req -Url "$base/contact/" -Fresh -Jar ($ctJar = Join-Path $env:TEMP ('wr-smoke-ct-' + [guid]::NewGuid().ToString('N') + '.txt'))
+    Check ($contactPage.Status -eq 200 -and $contactPage.Body -match 'id="contact-form"' -and $contactPage.Body -match 'value="wr_contact"') 'contact: form renders on the contact page'
+    $ctNonce = ''
+    if ($contactPage.Body -match 'name="wr_contact_nonce" value="([^"]+)"') { $ctNonce = $Matches[1] }
+    Check ($ctNonce -ne '') 'contact: form has a nonce'
+
+    $ctSubject = 'Smoke subject ' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+    $ctSent = Invoke-Req -Method POST -Url "$base/wp-admin/admin-post.php" -Jar $ctJar -Data @(
+        'action=wr_contact', "wr_contact_nonce=$ctNonce", 'wr_website=', 'name=Smoke Contact', 'email=smoke.contact@example.com',
+        'phone=09171231234', "subject=$ctSubject", 'message=Hello from the smoke test.'
+    )
+    Check ($ctSent.Status -eq 302 -and $ctSent.Location -match 'contact=success') 'contact: valid message redirects with success notice'
+
+    $ctBad = Invoke-Req -Method POST -Url "$base/wp-admin/admin-post.php" -Jar $ctJar -Data @(
+        'action=wr_contact', "wr_contact_nonce=$ctNonce", 'wr_website=', 'name=', 'email=not-an-email', 'phone=', 'subject=', 'message='
+    )
+    Check ($ctBad.Status -eq 302 -and $ctBad.Location -match 'contact=invalid') 'contact: empty form redirects with invalid notice'
+
+    $ctSpam = Invoke-Req -Method POST -Url "$base/wp-admin/admin-post.php" -Jar $ctJar -Data @(
+        'action=wr_contact', "wr_contact_nonce=$ctNonce", 'wr_website=http://spam.example', 'name=Spam Bot', 'email=spam.contact@example.com',
+        'phone=', 'subject=spam', 'message=spam'
+    )
+    Check ($ctSpam.Status -eq 302 -and $ctSpam.Location -match 'contact=success') 'contact: honeypot pretends success'
+
+    $ctBadNonce = Invoke-Req -Method POST -Url "$base/wp-admin/admin-post.php" -Jar $ctJar -Data @(
+        'action=wr_contact', 'wr_contact_nonce=badnonce', 'wr_website=', 'name=Bad Nonce', 'email=bad.contact@example.com',
+        'phone=', 'subject=', 'message=bad nonce'
+    )
+    Check ($ctBadNonce.Status -eq 302 -and $ctBadNonce.Location -match 'contact=invalid') 'contact: bad nonce redirects with invalid notice'
+
+    $ctNotice = Invoke-Req -Url "$base/contact/?contact=success" -Jar $ctJar
+    Check ($ctNotice.Body -match 'alert--success' -and $ctNotice.Body -match 'message has been sent') 'contact: success notice renders on the contact page'
+    $ctNoticeBad = Invoke-Req -Url "$base/contact/?contact=invalid" -Jar $ctJar
+    Check ($ctNoticeBad.Body -match 'alert--error' -and $ctNoticeBad.Body -match 'Please check the form') 'contact: error notice renders on the contact page'
+
+    $msgList = Invoke-Req -Url (Url 'page=wr-messages')
+    Check ($msgList.Status -eq 200 -and $msgList.Body -match 'Smoke Contact' -and $msgList.Body -match [regex]::Escape($ctSubject) -and $msgList.Body -match 'Hello from the smoke test') 'messages: dashboard lists the contact message'
+    Check ($msgList.Body -notmatch 'Spam Bot' -and $msgList.Body -notmatch 'Bad Nonce') 'messages: honeypot and bad nonce messages were not saved'
+    $msgNonce = Get-Nonce $msgList.Body
+    $msgId = 0
+    if ($msgList.Body -match 'name="id" value="(\d+)"') { $msgId = [int]$Matches[1] }
+    if ($msgId) { $cleanupPosts.Add($msgId) }
+    $msgDel = Invoke-Req -Method POST -Url (Url 'page=wr-messages') -Data @("_wpnonce=$msgNonce", 'wr_action=delete_message', "id=$msgId")
+    Check ($msgDel.Status -eq 302 -and $msgDel.Location -match 'wr_notice=deleted') 'messages: delete redirects with notice'
+    $msgAfter = Invoke-Req -Url (Url 'page=wr-messages')
+    Check ($msgAfter.Body -notmatch 'Smoke Contact') 'messages: deleted message is gone'
+    Remove-Item -Force $ctJar -ErrorAction SilentlyContinue
+
+    # ------------------------------------------------------------------
+    # Blog: the posts page at /rates/, single articles, native wp-admin publishing
+    # ------------------------------------------------------------------
+    $blog = Invoke-Req -Url "$base/rates/"
+    Check ($blog.Status -eq 200 -and $blog.Body -match 'class="post-card"' -and $blog.Body -match '<h1[^>]*>Blog</h1>') 'blog: posts page lists articles as cards'
+    Check ($blog.Body -match 'class="nav__link is-active"[^>]*>Blog<') 'blog: nav shows the Blog pill as active'
+    Check ($blog.Body -match 'pages\.css') 'blog: blog styles loaded'
+
+    $postSlug = 'smoke-article-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $postTitle = 'Smoke Article ' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+    $postId = [int](& php $wpcli --path=$site post create --post_type=post --post_status=publish --post_title="$postTitle" --post_name=$postSlug --post_content="Smoke test body." --porcelain)
+    Check ($postId -gt 0) 'blog: a post can be created natively (wp post create)'
+    if ($postId -gt 0) { $cleanupPosts.Add($postId) }
+
+    $blog2 = Invoke-Req -Url "$base/rates/"
+    Check ($blog2.Body -match [regex]::Escape($postTitle)) 'blog: new post appears on the posts page'
+    $single = Invoke-Req -Url "$base/$postSlug/"
+    Check ($single.Status -eq 200 -and $single.Body -match 'article__title' -and $single.Body -match [regex]::Escape($postTitle) -and $single.Body -match 'class="nav__link is-active"[^>]*>Blog<' -and $single.Body -match 'Smoke test body' -and $single.Body -match '← All articles') 'blog: single article renders with title, content and back link'
+    $catUrl = ''
+    if ( $single.Body -match 'href="([^"]+)"[^>]*>Uncategorized<' ) { $catUrl = $Matches[1] }
+    if ( $catUrl -eq '' ) { $catUrl = "$base/category/uncategorized/" }
+    $catPage = Invoke-Req -Url $catUrl
+    Check ($catPage.Status -eq 200 -and $catPage.Body -match [regex]::Escape($postTitle)) 'blog: category archive lists the post'
+    $feed = Invoke-Req -Url "$base/rates/feed/"
+    Check ($feed.Status -eq 200 -and $feed.Body -match '<rss') 'blog: posts page has a feed'
+    Remove-Item -Force $script:jar -ErrorAction SilentlyContinue
 } catch {
     $script:fail += 'Uncaught: ' + $_.Exception.Message
     Write-Host ('  FAIL: uncaught ' + $_.Exception.Message)

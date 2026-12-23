@@ -1,0 +1,17 @@
+WORKSPHASE TYPOGRAPHY
+
+Visual direction: clean, editorial, premium coworking/workspace brand.
+
+Recommended display typeface:
+- Poppins Bold (700) or Montserrat Bold (700)
+
+Recommended headings:
+- Poppins SemiBold (600)
+
+Recommended body and interface:
+- Inter Regular (400)
+- Inter Medium (500)
+- Inter SemiBold (600) for buttons and navigation
+
+Use the transparent PNG wordmark for consistent logo presentation.
+The SVG is an editable text approximation; exact rendering depends on installed fonts.

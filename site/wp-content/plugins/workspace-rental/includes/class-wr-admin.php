@@ -80,9 +80,18 @@ class WR_Admin {
 			return;
 		}
 
-		wp_enqueue_style( 'wr-font-heading', 'https://api.fontshare.com/v2/css?f[]=general-sans@600,700&display=swap', array(), null );
-		wp_enqueue_style( 'wr-font-body', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap', array(), null );
+		wp_enqueue_style( 'wr-font-heading', 'https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap', array(), null );
+		wp_enqueue_style( 'wr-font-body', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap', array(), null );
 		wp_enqueue_style( 'wr-admin', WR_URL . 'assets/admin.css', array( 'wr-font-heading', 'wr-font-body' ), WR_VERSION );
+
+		// Choose the colour theme before first paint so the page never flashes the wrong one.
+		wp_register_script( 'wr-admin-theme', false, array(), WR_VERSION, false );
+		wp_enqueue_script( 'wr-admin-theme' );
+		wp_add_inline_script(
+			'wr-admin-theme',
+			"( function () { try { var t = localStorage.getItem( 'wr-theme' ); if ( ! t ) { t = window.matchMedia( '(prefers-color-scheme: dark)' ).matches ? 'dark' : 'light'; } document.documentElement.setAttribute( 'data-wr-theme', t ); } catch ( e ) {} }() );"
+		);
+
 		wp_enqueue_script( 'wr-admin', WR_URL . 'assets/admin.js', array(), WR_VERSION, true );
 
 		$rates = array();
@@ -92,13 +101,114 @@ class WR_Admin {
 				'month' => $workspace['month_rate'],
 			);
 		}
+
+		$series = WR_Stats::monthly_series( 12 );
+		$trend  = WR_Stats::revenue_trend();
+
 		wp_localize_script(
 			'wr-admin',
 			'wrAdmin',
 			array(
 				'currency'   => wr_currency(),
 				'workspaces' => $rates,
+				'chart'      => array(
+					'series'    => $series,
+					'quarterly' => self::quarterly_series( $series ),
+					'revenue'   => $trend,
+					'growth'    => $trend['growth'],
+				),
+				'index'      => self::search_index(),
+				'i18n'       => array(
+					'noResults' => 'No matching pages, customers or workspaces.',
+					'search'    => 'Search',
+				),
 			)
+		);
+	}
+
+	/**
+	 * Searchable records for the command palette (pages, customers, workspaces, reservations).
+	 */
+	private static function search_index() {
+		$index = array();
+
+		foreach ( self::nav_items() as $slug => $item ) {
+			$index[] = array(
+				'type'  => 'page',
+				'title' => $item['label'],
+				'sub'   => 'Rentals → ' . $item['label'],
+				'url'   => self::url( 'wr-' . $slug ),
+			);
+		}
+
+		foreach ( WR_Customers::query( false ) as $customer ) {
+			$index[] = array(
+				'type'  => 'customer',
+				'title' => $customer['name'],
+				'sub'   => trim( $customer['email'] . ( $customer['company'] ? ' · ' . $customer['company'] : '' ) ),
+				'url'   => self::url( 'wr-customers', array( 'action' => 'view', 'id' => $customer['id'] ) ),
+			);
+		}
+
+		foreach ( WR_Workspaces::query( false ) as $workspace ) {
+			$index[] = array(
+				'type'  => 'workspace',
+				'title' => $workspace['name'],
+				'sub'   => $workspace['type_label'] . ' · ' . $workspace['status_label'],
+				'url'   => self::url( 'wr-workspaces', array( 'action' => 'edit', 'id' => $workspace['id'] ) ),
+			);
+		}
+
+		foreach ( WR_Reservations::recent( 20 ) as $reservation ) {
+			$index[] = array(
+				'type'  => 'reservation',
+				'title' => '#' . $reservation['id'] . ' · ' . $reservation['customer_name'],
+				'sub'   => $reservation['workspace_name'] . ' · ' . $reservation['status_label'],
+				'url'   => self::url( 'wr-reservations', array( 'action' => 'view', 'id' => $reservation['id'] ) ),
+			);
+		}
+
+		return $index;
+	}
+
+	/**
+	 * Groups a monthly series into calendar quarters (sum of the months in each quarter).
+	 */
+	private static function quarterly_series( $series ) {
+		$quarters = array();
+		foreach ( $series as $month ) {
+			$year  = substr( $month['key'], 0, 4 );
+			$month_no = (int) substr( $month['key'], 5, 2 );
+			$q     = (int) ceil( $month_no / 3 );
+			$key   = $year . '-Q' . $q;
+			if ( ! isset( $quarters[ $key ] ) ) {
+				$quarters[ $key ] = array(
+					'key'   => $key,
+					'label' => $q . 'Q ' . $year,
+					'short' => 'Q' . $q . ' ' . substr( $year, 2 ),
+					'value' => 0.0,
+				);
+			}
+			$quarters[ $key ]['value'] += $month['value'];
+		}
+		return array_values( $quarters );
+	}
+
+	/**
+	 * Everything the overview screen needs, gathered in one place.
+	 */
+	private static function dashboard_data() {
+		return array(
+			'overview'   => WR_Stats::overview(),
+			'series'     => WR_Stats::monthly_series( 12 ),
+			'quarterly'  => self::quarterly_series( WR_Stats::monthly_series( 12 ) ),
+			'revenue'    => WR_Stats::revenue_trend(),
+			'month'      => WR_Stats::month_trend(),
+			'upcoming'   => WR_Stats::upcoming( 30 ),
+			'schedule'   => WR_Stats::workspace_schedule(),
+			'recent'     => WR_Reservations::recent( 5 ),
+			'highlight'  => WR_Stats::highlight(),
+			'workspaces' => WR_Workspaces::query( false ),
 		);
 	}
 
@@ -111,6 +221,7 @@ class WR_Admin {
 		add_submenu_page( 'wr-dashboard', 'Workspaces', 'Workspaces', WR_CAP, 'wr-workspaces', array( __CLASS__, 'page_workspaces' ) );
 		add_submenu_page( 'wr-dashboard', 'Customers', 'Customers', WR_CAP, 'wr-customers', array( __CLASS__, 'page_customers' ) );
 		add_submenu_page( 'wr-dashboard', 'Reservations', 'Reservations', WR_CAP, 'wr-reservations', array( __CLASS__, 'page_reservations' ) );
+		add_submenu_page( 'wr-dashboard', 'Messages', 'Messages', WR_CAP, 'wr-messages', array( __CLASS__, 'page_messages' ) );
 		add_submenu_page( 'wr-dashboard', 'Settings', 'Settings', 'manage_options', 'wr-settings', array( __CLASS__, 'page_settings' ) );
 	}
 
@@ -199,7 +310,7 @@ class WR_Admin {
 	 */
 	public static function handle_admin_request() {
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		if ( ! in_array( $page, array( 'wr-dashboard', 'wr-workspaces', 'wr-customers', 'wr-reservations', 'wr-settings' ), true ) ) {
+		if ( ! in_array( $page, array( 'wr-dashboard', 'wr-workspaces', 'wr-customers', 'wr-reservations', 'wr-messages', 'wr-settings' ), true ) ) {
 			return;
 		}
 
@@ -236,6 +347,19 @@ class WR_Admin {
 			}
 			if ( $is_post ) {
 				self::process_workspace_action();
+			}
+			return;
+		}
+
+		if ( 'wr-messages' === $page ) {
+			if ( $is_post && 'delete_message' === $post ) {
+				check_admin_referer( 'wr_item_action' );
+				$result = WR_Messages::delete( absint( $_POST['id'] ?? 0 ) );
+				if ( is_wp_error( $result ) ) {
+					self::error_redirect( 'wr-messages', $result );
+				}
+				wp_safe_redirect( self::url( 'wr-messages', array( 'wr_notice' => 'deleted' ) ) );
+				exit;
 			}
 			return;
 		}
@@ -526,13 +650,11 @@ class WR_Admin {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * Dashboard page: counts and recent bookings.
+	 * Dashboard page: key metrics, the revenue chart and recent bookings.
 	 */
 	public static function page_dashboard() {
-		$workspace_stats   = WR_Workspaces::count_by_status();
-		$reservation_stats = WR_Reservations::counts();
-		$recent            = WR_Reservations::recent( 5 );
-		$notice            = self::notice();
+		$data   = self::dashboard_data();
+		$notice = self::notice();
 		include WR_PATH . 'admin/views/dashboard.php';
 	}
 
@@ -655,6 +777,15 @@ class WR_Admin {
 	}
 
 	/**
+	 * Contact messages list (from the public contact form).
+	 */
+	public static function page_messages() {
+		$messages = WR_Messages::query();
+		$notice   = self::notice();
+		include WR_PATH . 'admin/views/messages-list.php';
+	}
+
+	/**
 	 * Renders the reservation add/edit form (processing happens on admin_init).
 	 */
 	private static function reservation_form() {
@@ -703,42 +834,187 @@ class WR_Admin {
 	}
 
 	/**
-	 * Outputs the dashboard top bar and opens the page container.
+	 * The navigation entries: slug => [label, icon].
+	 */
+	public static function nav_items() {
+		$items = array(
+			'dashboard'    => array( 'label' => 'Dashboard', 'icon' => 'grid' ),
+			'workspaces'   => array( 'label' => 'Workspaces', 'icon' => 'building' ),
+			'customers'    => array( 'label' => 'Customers', 'icon' => 'users' ),
+			'reservations' => array( 'label' => 'Reservations', 'icon' => 'calendar' ),
+			'messages'     => array( 'label' => 'Messages', 'icon' => 'inbox' ),
+		);
+		if ( current_user_can( 'manage_options' ) ) {
+			$items['settings'] = array( 'label' => 'Settings', 'icon' => 'sliders' );
+		}
+		return $items;
+	}
+
+	/**
+	 * Counts shown as badges next to navigation items.
+	 */
+	private static function nav_badges() {
+		$overview = WR_Stats::overview();
+		return array(
+			'reservations' => (int) $overview['reservations']['pending'],
+			'messages'     => (int) $overview['totals']['messages'],
+		);
+	}
+
+	/**
+	 * The user's first name for the "Welcome back" greeting.
+	 */
+	private static function first_name( $name ) {
+		$parts = preg_split( '/\s+/', trim( (string) $name ) );
+		return $parts && '' !== $parts[0] ? $parts[0] : (string) $name;
+	}
+
+	/**
+	 * Outputs the dashboard shell: sidebar, top bar and an open page container.
+	 *
+	 * @param string $current Active nav slug.
+	 * @param array|null $notice Notice to show at the top of the content.
 	 */
 	public static function render_header( $current, $notice = null ) {
 		$user = wp_get_current_user();
 		$name = $user->display_name ? $user->display_name : $user->user_login;
-		$tabs = array(
-			'dashboard'    => 'Dashboard',
-			'workspaces'   => 'Workspaces',
-			'customers'    => 'Customers',
-			'reservations' => 'Reservations',
-		);
-		if ( current_user_can( 'manage_options' ) ) {
-			$tabs['settings'] = 'Settings';
+		$nav  = self::nav_items();
+		$badges = self::nav_badges();
+		$overview = WR_Stats::overview();
+		$total_ws = (int) $overview['workspaces']['total'];
+		$available_share = $total_ws > 0 ? (int) round( $overview['totals']['available_share'] ) : 0;
+		$site_name = get_bloginfo( 'name' );
+		$logo = '';
+		if ( file_exists( get_template_directory() . '/assets/img/logo-symbol.png' ) ) {
+			$logo = get_template_directory_uri() . '/assets/img/logo-symbol.png';
 		}
 		?>
-		<div class="wr-admin">
-			<header class="wr-topbar">
-				<div class="wr-topbar__inner">
-					<a class="wr-logo" href="<?php echo esc_url( self::url( 'wr-dashboard' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>
+		<a class="wr-skip" href="#wr-content">Skip to content</a>
+		<div class="wr-admin" data-wr-shell>
+			<div class="wr-shell">
+				<aside class="wr-side" aria-label="Rental management">
+					<a class="wr-brand" href="<?php echo esc_url( self::url( 'wr-dashboard' ) ); ?>">
+						<?php if ( $logo ) : ?>
+							<img class="wr-brand__mark" src="<?php echo esc_url( $logo ); ?>" alt="" width="34" height="34">
+						<?php endif; ?>
+						<span class="wr-brand__text">
+							<span class="wr-brand__name"><?php echo esc_html( $site_name ); ?></span>
+							<span class="wr-brand__sub">Rental operations</span>
+						</span>
+					</a>
+
 					<nav class="wr-nav" aria-label="Rental management">
-						<?php foreach ( $tabs as $slug => $label ) : ?>
-							<a class="wr-nav__link<?php echo $current === $slug ? ' is-active' : ''; ?>" href="<?php echo esc_url( self::url( 'wr-' . $slug ) ); ?>"><?php echo esc_html( $label ); ?></a>
+						<?php foreach ( $nav as $slug => $item ) : ?>
+							<a class="wr-nav__link<?php echo $current === $slug ? ' is-active' : ''; ?>" href="<?php echo esc_url( self::url( 'wr-' . $slug ) ); ?>"<?php echo $current === $slug ? ' aria-current="page"' : ''; ?>>
+								<?php wr_the_icon( $item['icon'], 18 ); ?>
+								<span class="wr-nav__label"><?php echo esc_html( $item['label'] ); ?></span>
+								<?php if ( ! empty( $badges[ $slug ] ) ) : ?>
+									<span class="wr-nav__badge" aria-hidden="true"><?php echo esc_html( $badges[ $slug ] ); ?></span>
+								<?php endif; ?>
+							</a>
 						<?php endforeach; ?>
 					</nav>
-					<div class="wr-topbar__meta">
-						<a class="wr-topbar__link" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener">View site ↗</a>
-						<span class="wr-avatar" aria-hidden="true"><?php echo esc_html( strtoupper( mb_substr( $name, 0, 1 ) ) ); ?></span>
-						<span class="wr-topbar__user"><?php echo esc_html( $name ); ?></span>
-						<a class="wr-topbar__link" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a>
+
+					<div class="wr-side__spacer"></div>
+
+					<section class="wr-side-card" aria-label="Workspace occupancy">
+						<p class="wr-side-card__label">Occupancy</p>
+						<p class="wr-side-card__value"><?php echo esc_html( $available_share ); ?>%</p>
+						<p class="wr-side-card__meta">
+							<?php
+							echo esc_html(
+								sprintf(
+									'%d of %d workspaces available',
+									(int) $overview['workspaces']['available'],
+									$total_ws
+								)
+							);
+							?>
+						</p>
+						<div class="wr-side-card__bar" role="presentation">
+							<?php
+							$free = (int) $overview['workspaces']['available'];
+							$part = (int) $overview['workspaces']['occupied'] + (int) $overview['workspaces']['maintenance'];
+							$total = max( 1, $total_ws );
+							?>
+							<span class="wr-side-card__fill wr-side-card__fill--free" style="width: <?php echo esc_attr( round( $free / $total * 100, 1 ) ); ?>%"></span>
+							<span class="wr-side-card__fill wr-side-card__fill--rest" style="width: <?php echo esc_attr( round( $part / $total * 100, 1 ) ); ?>%"></span>
+						</div>
+						<a class="wr-side-card__link" href="<?php echo esc_url( self::url( 'wr-workspaces' ) ); ?>">Manage workspaces <span aria-hidden="true">→</span></a>
+					</section>
+
+					<div class="wr-side-user">
+						<span class="wr-avatar wr-avatar--sm" aria-hidden="true"><?php echo esc_html( wr_initials( $name ) ); ?></span>
+						<span class="wr-side-user__text">
+							<span class="wr-side-user__name"><?php echo esc_html( $name ); ?></span>
+							<span class="wr-side-user__role"><?php echo esc_html( current_user_can( 'manage_options' ) ? 'Administrator' : 'Rental staff' ); ?></span>
+						</span>
 					</div>
-				</div>
-			</header>
-			<main class="wr-main">
-				<?php if ( $notice ) : ?>
-					<div class="wr-notice wr-notice--<?php echo esc_attr( $notice['type'] ); ?>" role="status"><?php echo esc_html( $notice['message'] ); ?></div>
-				<?php endif; ?>
+				</aside>
+
+				<div class="wr-frame">
+					<header class="wr-topbar">
+						<button type="button" class="wr-iconbtn wr-menu-toggle" data-wr-menu-toggle aria-controls="wr-side" aria-expanded="false" aria-label="Open navigation">
+							<?php wr_the_icon( 'grid', 18 ); ?>
+						</button>
+
+						<div class="wr-search" data-wr-search>
+							<label class="screen-reader-text" for="wr-search-input">Search the dashboard</label>
+							<span class="wr-search__icon" aria-hidden="true"><?php wr_the_icon( 'search', 17 ); ?></span>
+							<input class="wr-search__input" id="wr-search-input" type="search" placeholder="Search customers, workspaces, reservations…" autocomplete="off" data-wr-search-input>
+							<kbd class="wr-search__kbd" aria-hidden="true">⌘K</kbd>
+							<div class="wr-search__panel" role="listbox" aria-label="Search results" data-wr-search-panel hidden></div>
+						</div>
+
+						<div class="wr-topbar__right">
+							<a class="wr-iconbtn" href="<?php echo esc_url( self::url( 'wr-reservations', array( 'status' => 'pending' ) ) ); ?>"
+								title="<?php echo esc_attr( (int) $overview['reservations']['pending'] ); ?> pending reservations" aria-label="<?php echo esc_attr( (int) $overview['reservations']['pending'] ); ?> pending reservations">
+								<?php wr_the_icon( 'bell', 18 ); ?>
+								<?php if ( (int) $overview['reservations']['pending'] > 0 ) : ?>
+									<span class="wr-iconbtn__dot" aria-hidden="true"></span>
+								<?php endif; ?>
+							</a>
+
+							<button type="button" class="wr-iconbtn" data-wr-theme-toggle aria-pressed="false" title="Switch colour theme" aria-label="Switch colour theme">
+								<span class="wr-iconbtn__sun"><?php wr_the_icon( 'sun', 18 ); ?></span>
+								<span class="wr-iconbtn__moon"><?php wr_the_icon( 'moon', 18 ); ?></span>
+							</button>
+
+							<details class="wr-menu" data-wr-menu>
+								<summary class="wr-menu__trigger">
+									<span class="wr-avatar wr-avatar--sm" aria-hidden="true"><?php echo esc_html( wr_initials( $name ) ); ?></span>
+									<span class="wr-menu__trigger-text">
+										<span class="wr-menu__trigger-name"><?php echo esc_html( self::first_name( $name ) ); ?></span>
+									</span>
+									<?php wr_the_icon( 'chevron-down', 15 ); ?>
+								</summary>
+								<div class="wr-menu__panel">
+									<div class="wr-menu__head">
+										<span class="wr-menu__head-name"><?php echo esc_html( $name ); ?></span>
+										<span class="wr-menu__head-mail"><?php echo esc_html( $user->user_email ); ?></span>
+									</div>
+									<a class="wr-menu__item" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener">
+										<?php wr_the_icon( 'external', 16 ); ?> View public site
+									</a>
+									<a class="wr-menu__item" href="<?php echo esc_url( home_url( '/wp-admin/profile.php' ) ); ?>">
+										<?php wr_the_icon( 'user', 16 ); ?> Edit profile
+									</a>
+									<hr class="wr-menu__sep">
+									<a class="wr-menu__item wr-menu__item--danger" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">
+										<?php wr_the_icon( 'logout', 16 ); ?> Log out
+									</a>
+								</div>
+							</details>
+						</div>
+					</header>
+
+					<main class="wr-main" id="wr-content">
+						<?php if ( $notice ) : ?>
+							<div class="wr-notice wr-notice--<?php echo esc_attr( $notice['type'] ); ?>" role="status">
+								<span class="wr-notice__icon" aria-hidden="true"><?php wr_the_icon( 'success' === $notice['type'] ? 'check' : 'alert', 16 ); ?></span>
+								<span><?php echo esc_html( $notice['message'] ); ?></span>
+							</div>
+						<?php endif; ?>
 		<?php
 	}
 
@@ -746,8 +1022,18 @@ class WR_Admin {
 	 * Closes the page container opened by render_header().
 	 */
 	public static function render_footer() {
+		$user = wp_get_current_user();
+		$name = $user->display_name ? $user->display_name : $user->user_login;
 		?>
-			</main>
+					</main>
+					<footer class="wr-foot">
+						<span><?php echo esc_html( get_bloginfo( 'name' ) ); ?> · Rental operations</span>
+						<span class="wr-foot__spacer"></span>
+						<span>Signed in as <?php echo esc_html( $name ); ?></span>
+					</footer>
+				</div>
+			</div>
+			<div class="wr-scrim" data-wr-scrim hidden></div>
 		</div>
 		<?php
 	}

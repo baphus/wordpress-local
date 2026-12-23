@@ -1,0 +1,14 @@
+WORKSPHASE COLOR PALETTE
+
+Warm Ivory — #F7F4EB
+Deep Charcoal — #292521
+Muted Taupe — #A99B89
+Soft Beige — #E8E2D8
+White — #FFFFFF
+
+Suggested use:
+- Warm Ivory: primary page backgrounds
+- Deep Charcoal: headings, body text, primary logo
+- Muted Taupe: secondary brand accent and subtle emphasis
+- Soft Beige: cards, borders, and section surfaces
+- White: contrast surfaces and negative space

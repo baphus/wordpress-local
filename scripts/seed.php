@@ -12,6 +12,10 @@ if ( ! class_exists( 'WR_Workspaces' ) ) {
 	WP_CLI::error( 'Activate the workspace-rental plugin before seeding.' );
 }
 
+// Site title and tagline for the WorksPhase brand.
+update_option( 'blogname', 'WorksPhase' );
+update_option( 'blogdescription', 'Private offices and dedicated desks for rent' );
+
 /* -------------------------------------------------------------------------
  * Pages
  * ---------------------------------------------------------------------- */
@@ -24,26 +28,14 @@ $wr_pages = array(
 	),
 	'about'   => array(
 		'title'    => 'About',
-		'template' => '',
-		'content'  => <<<'HTML'
-<p>We keep a small, carefully maintained set of private offices and dedicated desks for freelancers, small teams and growing companies who want a professional place to work without the overhead of running an office.</p>
-<h2>A simple way to rent</h2>
-<p>Every workspace on this site is one specific, rentable space. You can see its capacity, amenities and rates up front, then send a booking inquiry for the dates you need. Our staff confirm availability and the final rate before anything is final.</p>
-<h2>What we look after</h2>
-<ul>
-<li>Furnished private offices and dedicated desks, ready to use on day one</li>
-<li>Flexible terms: rent by the day or by the month</li>
-<li>Fast Wi-Fi, air conditioning, power and shared meeting space</li>
-<li>A straightforward process: inquire, get confirmed, move in</li>
-</ul>
-<h2>Get in touch</h2>
-<p>Not sure which space fits your team? Send us a message on the <a href="/contact/">contact page</a> and we'll point you in the right direction.</p>
-HTML,
+		'template' => 'page-about.php',
+		'content'  => '<p>WorksPhase is a dynamic workspace where ambition meets community. We keep a small, carefully maintained set of private offices and dedicated desks for freelancers, small teams and growing companies who want a professional place to work without the overhead of running an office.</p><p>We redefine the work experience with flexible solutions, so individuals and teams can thrive in a calm, welcoming environment. Our spaces are designed to inspire focus, foster connections and give you the ideal backdrop for your next phase of work.</p>',
 	),
+	// The old Rates page is now the blog index (Settings → Reading → Posts page).
 	'rates'   => array(
-		'title'    => 'Rates',
-		'template' => 'page-rates.php',
-		'content'  => '<p>Rates are shown per workspace, either by the day or by the month. Not every space offers both terms, so check the table below. Final rates are confirmed by our staff when your booking is approved.</p>',
+		'title'    => 'Blog',
+		'template' => '',
+		'content'  => '',
 	),
 	'contact' => array(
 		'title'    => 'Contact',
@@ -87,15 +79,34 @@ foreach ( $wr_pages as $wr_slug => $wr_page ) {
 
 	$wr_page_ids[ $wr_slug ] = (int) $wr_id;
 
-	if ( $wr_page['template'] ) {
-		update_post_meta( $wr_id, '_wp_page_template', $wr_page['template'] );
+	// Always enforce the page template (keeps old installs in sync with the theme).
+	update_post_meta( $wr_id, '_wp_page_template', $wr_page['template'] );
+
+	// Keep the seeded copy of a page in sync with this file when it changes.
+	if ( in_array( $wr_slug, array( 'about', 'rates' ), true ) && $wr_existing && $wr_existing->post_content !== $wr_page['content'] ) {
+		wp_update_post(
+			array(
+				'ID'           => $wr_id,
+				'post_content' => $wr_page['content'],
+			)
+		);
+	}
+
+	// The blog page was called "Rates" on older installs.
+	if ( 'rates' === $wr_slug && $wr_existing && 'Blog' !== $wr_existing->post_title ) {
+		wp_update_post(
+			array(
+				'ID'         => $wr_id,
+				'post_title' => 'Blog',
+			)
+		);
 	}
 }
 
-// Static front page. The Home page uses front-page.php.
+// Static front page. The Home page uses front-page.php; the Blog page is the posts page.
 update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', $wr_page_ids['home'] );
-update_option( 'page_for_posts', 0 );
+update_option( 'page_for_posts', $wr_page_ids['rates'] );
 
 // Contact details shown in the header/footer/contact page until changed in the Customizer.
 $wr_theme_defaults = array(
@@ -119,6 +130,22 @@ if ( get_option( 'wr_demo_seeded' ) ) {
 	WP_CLI::success( 'Pages ready; demo data was already seeded.' );
 	return;
 }
+
+// The default "Hello world!" post is not part of this site's demo content.
+$wr_hello = get_post( 1 );
+if ( $wr_hello && 'post' === $wr_hello->post_type && 'hello-world' === $wr_hello->post_name ) {
+	wp_delete_post( 1, true );
+}
+
+// One category for the demo articles; the default "Uncategorized" stays for anything else.
+$wr_blog_cat = term_exists( 'News', 'category' );
+if ( ! $wr_blog_cat ) {
+	$wr_blog_cat = wp_insert_term( 'News', 'category' );
+}
+if ( is_wp_error( $wr_blog_cat ) ) {
+	WP_CLI::error( 'Could not create the News category: ' . $wr_blog_cat->get_error_message() );
+}
+$wr_blog_cat_id = (int) ( is_array( $wr_blog_cat ) ? $wr_blog_cat['term_id'] : $wr_blog_cat );
 
 /**
  * Imports a bundled theme photo into the media library and sets it as the workspace featured image.
@@ -379,7 +406,79 @@ foreach ( $wr_reservations as $wr_res ) {
 	WP_CLI::log( sprintf( '  Reservation #%d %s — %s (%s, %s → %s, %s)', $wr_saved, $wr_saved_res['customer_name'], $wr_saved_res['workspace_name'], $wr_saved_res['status_label'], $wr_res['start'], $wr_res['end'], wr_money( $wr_saved_res['amount'] ) ) );
 }
 
+/* -------------------------------------------------------------------------
+ * Demo blog posts (standard WordPress posts, managed under Posts in wp-admin)
+ * ---------------------------------------------------------------------- */
+
+$wr_blog_posts = array(
+	array(
+		'title'   => 'How to choose between a private office and a dedicated desk',
+		'photo'   => 'space-office-b.jpg',
+		'content' => <<<'HTML'
+<p>Choosing a workspace comes down to how you work: how many people you need to seat, how much privacy you need, and whether your team grows quickly.</p>
+<h2>Private office</h2>
+<p>A private office is a lockable room for two to six people. It's the right choice when you need to talk freely, store equipment securely, and keep your team together. Rent by the day for a project push, or by the month for a steady home base.</p>
+<h2>Dedicated desk</h2>
+<p>A dedicated desk is your own desk in the shared studio. It's ideal for freelancers and solo workers who want a professional place to work without paying for a whole room. You get a lockable drawer, a monitor arm and a power strip within reach.</p>
+<h2>Still unsure?</h2>
+<p>Send us an inquiry with your team size and preferred dates. We'll confirm what's available and recommend the best fit for your budget.</p>
+HTML,
+	),
+	array(
+		'title'   => 'Daily or monthly: picking the right rental term',
+		'photo'   => 'space-desk-d1.jpg',
+		'content' => <<<'HTML'
+<p>Every workspace lists a daily rate and, where offered, a monthly rate. Which one makes sense depends on how long you need the space.</p>
+<h2>When daily works best</h2>
+<p>Daily rentals are perfect for client visits, short sprints, workshops and occasional office days. You only pay for the days you use, and the booking is quick.</p>
+<h2>When monthly saves money</h2>
+<p>If you plan to be in the space more than a couple of weeks, the monthly rate is usually much lower per day. Monthly rentals also make the space yours for the whole term, so you can leave equipment and set up properly.</p>
+<h2>How the amount is calculated</h2>
+<p>Your quoted amount is the rate multiplied by the units: days are counted inclusively, and months are whole calendar months (with a minimum of one). Staff confirm the final amount when your booking is approved.</p>
+HTML,
+	),
+	array(
+		'title'   => 'Five tips for a productive first week in your new workspace',
+		'photo'   => 'space-desk-d2.jpg',
+		'content' => <<<'HTML'
+<p>Moving into a new workspace is a fresh start. A little planning makes the first week much smoother.</p>
+<h2>1. Set up before you sit down</h2>
+<p>Connect to the Wi-Fi, plug in your monitor arm and test your power strip. Five minutes of setup saves a morning of fiddling.</p>
+<h2>2. Find your rhythm</h2>
+<p>Note when the shared studio is quiet and when it buzzes. Book meeting-room time for the hours when you need to talk.</p>
+<h2>3. Introduce yourself</h2>
+<p>The people around you are the best part of a shared workspace. Say hello on day one — it makes asking for help much easier.</p>
+<h2>4. Keep your desk light</h2>
+<p>Use the lockable storage for what you don't need every day. A clear desk keeps the focus.</p>
+<h2>5. Plan your first booking</h2>
+<p>If you're on a daily rental, book your next days early so the dates you want are still free.</p>
+HTML,
+	),
+);
+
+$wr_blog_ids = array();
+foreach ( $wr_blog_posts as $wr_post ) {
+	$wr_post_id = wp_insert_post(
+		array(
+			'post_type'    => 'post',
+			'post_status'  => 'publish',
+			'post_title'   => $wr_post['title'],
+			'post_content' => $wr_post['content'],
+			'post_category' => array( $wr_blog_cat_id ),
+		),
+		true
+	);
+	if ( is_wp_error( $wr_post_id ) ) {
+		WP_CLI::error( 'Post "' . $wr_post['title'] . '": ' . $wr_post_id->get_error_message() );
+	}
+	if ( ! empty( $wr_post['photo'] ) && ! $wr_attach_photo( $wr_post_id, $wr_post['photo'] ) ) {
+		WP_CLI::warning( 'Could not attach photo ' . $wr_post['photo'] . ' to "' . $wr_post['title'] . '"' );
+	}
+	$wr_blog_ids[] = $wr_post_id;
+	WP_CLI::log( sprintf( '  Post #%d %s', $wr_post_id, $wr_post['title'] ) );
+}
+
 update_option( 'wr_demo_seeded', 1 );
 flush_rewrite_rules( true );
 
-WP_CLI::success( sprintf( 'Seeded %d pages, %d workspaces, %d customers and %d reservations.', count( $wr_page_ids ), count( $wr_ws_ids ), count( $wr_customer_ids ), count( $wr_reservations ) ) );
+WP_CLI::success( sprintf( 'Seeded %d pages, %d workspaces, %d customers, %d reservations and %d posts.', count( $wr_page_ids ), count( $wr_ws_ids ), count( $wr_customer_ids ), count( $wr_reservations ), count( $wr_blog_ids ) ) );

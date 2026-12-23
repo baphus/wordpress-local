@@ -39,7 +39,7 @@ if (-not (Test-Path (Join-Path $site 'wp-config.php'))) {
 
 if (-not (Test-Path (Join-Path $site 'wp-config.php')) -or -not (& php $wpcli --path=$site core is-installed 2>$null)) {
     Write-Host 'Installing WordPress...'
-    Invoke-Wp core install --url=http://localhost:8080 --title='Workspace Rental' --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
+    Invoke-Wp core install --url=http://localhost:8080 --title='WorksPhase' --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
 }
 
 Write-Host 'Activating theme and plugin...'

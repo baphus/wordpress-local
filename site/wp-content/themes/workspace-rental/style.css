@@ -8,29 +8,30 @@ Text Domain: workspace-rental-theme
 */
 
 /*
- * Tokens from design.txt. Indigo is reserved for interactive elements:
- * buttons, links, active nav/tab states, focus rings.
+ * Public site tokens, from the WorksPhase brand kit:
+ * Warm Ivory #F7F4EB, Deep Charcoal #292521, Muted Taupe #A99B89, Soft Beige #E8E2D8, White.
+ * Headings use Poppins (600/700), body and UI use Inter (400/500/600).
  */
 :root {
-	--primary: #6366f1;
-	--primary-hover: #4f46e5;
-	--primary-tint: #eef2ff;
-	--neutral: #9c9c9c;
-	--bg: #fafafa;
+	--primary: #292521;
+	--primary-hover: #45403a;
+	--primary-tint: #f1ece2;
+	--neutral: #a99b89;
+	--bg: #f7f4eb;
 	--surface: #ffffff;
-	--text: #0a0a0a;
-	--text-2: #6b6b6b;
-	--border: #e8e8ec;
-	--hover-bg: #f4f4f5;
+	--text: #292521;
+	--text-2: #6f675c;
+	--border: #e8e2d8;
+	--hover-bg: #f1ece2;
 	--success: #10b981;
 	--warning: #f59e0b;
 	--error: #ef4444;
-	--font-display: "General Sans", "Segoe UI", system-ui, sans-serif;
-	--font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+	--font-display: "Poppins", "Segoe UI", system-ui, sans-serif;
+	--font-body: "Inter", "Segoe UI", system-ui, sans-serif;
 	--font-mono: "JetBrains Mono", Consolas, monospace;
-	--ring: 0 0 0 3px rgba(99, 102, 241, 0.12);
-	--shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.08);
-	--glow: 0 4px 12px rgba(99, 102, 241, 0.35);
+	--ring: 0 0 0 3px rgba(41, 37, 33, 0.16);
+	--shadow-hover: 0 8px 30px rgba(41, 37, 33, 0.1);
+	--glow: 0 4px 12px rgba(41, 37, 33, 0.28);
 }
 
 /* ---------- Base ---------- */
@@ -356,13 +357,13 @@ textarea:focus-visible {
 	color: var(--text-2);
 }
 
-/* ---------- Header: sticky, 56px, backdrop blur ---------- */
+/* ---------- Header: one bar on every page (logo, pill nav, Book Now pill) ---------- */
 
 .site-header {
 	position: sticky;
 	top: 0;
 	z-index: 100;
-	background: rgba(255, 255, 255, 0.86);
+	background: rgba(255, 255, 255, 0.94);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 	border-bottom: 1px solid var(--border);
@@ -372,17 +373,19 @@ textarea:focus-visible {
 	display: flex;
 	align-items: center;
 	gap: 24px;
-	min-height: 56px;
+	min-height: 68px;
 }
 
 .brand {
-	font-family: var(--font-display);
-	font-size: 18px;
-	font-weight: 700;
-	line-height: 1.2;
-	letter-spacing: -0.03em;
-	color: var(--text);
-	white-space: nowrap;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+}
+
+.brand__logo {
+	display: block;
+	width: auto;
+	height: 30px;
 }
 
 .nav {
@@ -395,11 +398,12 @@ textarea:focus-visible {
 .nav__link {
 	display: inline-flex;
 	align-items: center;
-	height: 32px;
-	padding: 0 12px;
-	border-radius: 8px;
-	font-size: 14px;
+	height: 36px;
+	padding: 0 16px;
+	border-radius: 9999px;
+	font-size: 13px;
 	font-weight: 500;
+	line-height: 1;
 	color: var(--text-2);
 	white-space: nowrap;
 	transition: background-color 150ms ease, color 150ms ease;
@@ -410,13 +414,35 @@ textarea:focus-visible {
 	color: var(--text);
 }
 
+/* One active state everywhere: a soft beige pill. */
 .nav__link.is-active {
 	background: var(--primary-tint);
-	color: var(--primary-hover);
+	color: var(--text);
+	font-weight: 600;
 }
 
 .nav__cta {
-	margin-left: 8px;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	padding: 0 20px;
+	border-radius: 9999px;
+	background: var(--primary);
+	color: var(--surface);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.nav__cta:hover {
+	background: var(--primary-hover);
+	color: var(--surface);
+	box-shadow: var(--glow);
+	transform: translateY(-1px);
 }
 
 /* ---------- Hero ---------- */
@@ -942,7 +968,7 @@ a.rate-list__row:hover .rate-list__go {
 }
 
 .footer-brand .brand {
-	display: inline-block;
+	display: inline-flex;
 	margin-bottom: 12px;
 }
 
@@ -994,6 +1020,165 @@ a.rate-list__row:hover .rate-list__go {
 
 .footer-bottom a:hover {
 	color: var(--primary);
+}
+
+/* ---------- Workspace detail gallery ---------- */
+
+.ws-gallery {
+	padding: 28px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: var(--surface);
+}
+
+.ws-gallery__lead {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 20px;
+	margin-bottom: 20px;
+}
+
+.ws-gallery__lead .overline {
+	margin-bottom: 6px;
+}
+
+.ws-gallery__lead .section-title {
+	font-size: clamp(24px, 3vw, 34px);
+}
+
+.ws-gallery__count {
+	padding-bottom: 4px;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--text-2);
+	white-space: nowrap;
+}
+
+.ws-gallery__count span {
+	color: var(--neutral);
+}
+
+.ws-gallery__grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.ws-gallery__photo {
+	position: relative;
+	min-width: 0;
+	aspect-ratio: 1.18;
+	border-radius: 8px;
+	background: var(--primary-tint);
+	overflow: hidden;
+}
+
+.ws-gallery__photo--feature {
+	grid-column: 1 / -1;
+	aspect-ratio: 2.1;
+}
+
+.ws-gallery__zoom {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: zoom-in;
+}
+
+.ws-gallery__zoom:focus-visible {
+	border-radius: 8px;
+	box-shadow: inset 0 0 0 3px #fff;
+}
+
+.ws-gallery__photo img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 300ms ease;
+}
+
+.ws-gallery__photo:hover img {
+	transform: scale(1.025);
+}
+
+.ws-gallery__zoom-icon {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	display: grid;
+	width: 40px;
+	height: 40px;
+	place-items: center;
+	border: 1px solid rgba(255, 255, 255, .75);
+	border-radius: 50%;
+	background: rgba(25, 23, 21, .72);
+	color: #fff;
+	pointer-events: none;
+}
+
+.ws-gallery__zoom-icon svg {
+	width: 19px;
+	height: 19px;
+}
+
+.ws-image-preview {
+	overscroll-behavior: contain;
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 56px 24px 24px;
+	border: 0;
+	background: #181715;
+	color: #fff;
+}
+
+.ws-image-preview[open] {
+	display: grid;
+	place-items: center;
+}
+
+.ws-image-preview::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background: rgba(15, 14, 13, .94);
+}
+
+.ws-image-preview__image {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.ws-image-preview form {
+	position: absolute;
+	top: 16px;
+	right: 20px;
+}
+
+.ws-image-preview__close {
+	width: 44px;
+	height: 44px;
+	border: 1px solid rgba(255, 255, 255, .45);
+	border-radius: 50%;
+	background: transparent;
+	color: #fff;
+	font-size: 30px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.ws-image-preview__close:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 3px;
 }
 
 /* ---------- Workspace detail ---------- */
@@ -1242,74 +1427,6 @@ a.rate-list__row:hover .rate-list__go {
 	overflow: hidden;
 }
 
-/* ---------- Rates page ---------- */
-
-.rate-table__head,
-.rate-table__row {
-	display: grid;
-	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 16px;
-	padding: 16px 24px;
-}
-
-.rate-table__head {
-	padding-top: 12px;
-	padding-bottom: 12px;
-	border-bottom: 1px solid var(--border);
-	font-size: 12px;
-	font-weight: 500;
-	color: var(--text-2);
-}
-
-.rate-table__row {
-	border-bottom: 1px solid var(--border);
-	color: var(--text);
-	transition: background-color 150ms ease;
-}
-
-.rate-table__row:last-child {
-	border-bottom: 0;
-}
-
-.rate-table__row:hover {
-	background: #fafafa;
-}
-
-.rate-table__name {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	font-size: 15px;
-	font-weight: 500;
-	transition: color 150ms ease;
-}
-
-.rate-table__name small {
-	font-size: 13px;
-	font-weight: 400;
-	color: var(--text-2);
-}
-
-.rate-table__row:hover .rate-table__name {
-	color: var(--primary-hover);
-}
-
-.rate-table__price {
-	font-size: 14px;
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-.rate-table__status {
-	justify-self: end;
-}
-
-.rate-note {
-	margin-top: 16px;
-}
-
 /* ---------- Contact page ---------- */
 
 .contact-grid {
@@ -1498,13 +1615,26 @@ a.rate-list__row:hover .rate-list__go {
 	.hero__panel {
 		max-width: 520px;
 	}
-}
 
-@media (max-width: 860px) {
+	/* Below 900px the header keeps the logo and Book Now on one row; the links scroll below. */
+	.site-header {
+		position: static;
+	}
+
 	.site-header__inner {
+		position: relative;
 		flex-wrap: wrap;
 		gap: 4px 16px;
-		padding: 8px 0;
+		padding: 10px 0 6px;
+		min-height: 0;
+	}
+
+	.nav__cta {
+		position: absolute;
+		top: 10px;
+		right: 0;
+		height: 34px;
+		padding: 0 16px;
 	}
 
 	.nav {
@@ -1554,8 +1684,7 @@ a.rate-list__row:hover .rate-list__go {
 		margin-bottom: 32px;
 	}
 
-	.rate-list__row--head,
-	.rate-table__head {
+	.rate-list__row--head {
 		display: none;
 	}
 
@@ -1586,7 +1715,7 @@ a.rate-list__row:hover .rate-list__go {
 	}
 
 	.rate-list__price::before {
-		content: attr(data-label) " · ";
+		content: attr(data-label) "\00B7 ";
 		font-size: 12px;
 		font-weight: 400;
 		color: var(--text-2);
@@ -1595,30 +1724,6 @@ a.rate-list__row:hover .rate-list__go {
 	.rate-list__go {
 		grid-area: go;
 		align-self: center;
-	}
-
-	.rate-table__row {
-		grid-template-columns: minmax(0, 1fr) auto;
-		row-gap: 4px;
-		padding: 16px 20px;
-	}
-
-	.rate-table__name {
-		grid-column: 1 / -1;
-		margin-bottom: 4px;
-	}
-
-	.rate-table__price::before {
-		content: attr(data-label) " · ";
-		font-size: 12px;
-		font-weight: 400;
-		color: var(--text-2);
-	}
-
-	.rate-table__status {
-		justify-self: start;
-		grid-column: 1 / -1;
-		margin-top: 4px;
 	}
 
 	.cta-band {
@@ -1634,8 +1739,21 @@ a.rate-list__row:hover .rate-list__go {
 		padding: 24px 20px;
 	}
 
-	.ws-detail__media {
-		height: 240px;
+	.ws-gallery {
+		padding: 18px;
+	}
+
+	.ws-gallery__grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.ws-gallery__photo--feature {
+		grid-column: 1 / -1;
+		aspect-ratio: 1.35;
+	}
+
+	.ws-gallery__photo:not(.ws-gallery__photo--feature) {
+		aspect-ratio: 1;
 	}
 
 	.ws-card__placeholder--large .ws-card__monogram {

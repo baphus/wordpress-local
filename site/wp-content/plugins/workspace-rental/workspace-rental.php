@@ -19,6 +19,8 @@ require_once WR_PATH . 'includes/helpers.php';
 require_once WR_PATH . 'includes/class-wr-workspaces.php';
 require_once WR_PATH . 'includes/class-wr-customers.php';
 require_once WR_PATH . 'includes/class-wr-reservations.php';
+require_once WR_PATH . 'includes/class-wr-messages.php';
+require_once WR_PATH . 'includes/class-wr-stats.php';
 require_once WR_PATH . 'includes/class-wr-inquiry.php';
 require_once WR_PATH . 'includes/class-wr-admin.php';
 
@@ -34,6 +36,7 @@ function wr_register_content_types() {
 	WR_Workspaces::register();
 	WR_Customers::register();
 	WR_Reservations::register();
+	WR_Messages::register();
 }
 
 /**

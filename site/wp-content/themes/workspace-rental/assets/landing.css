@@ -1,99 +1,30 @@
 /*
  * Landing page styles: warm editorial layout following the supplied reference
  * (beige panels, dark pill buttons, big rounded photography, circular CTAs).
- * Loaded only on the front page; management views keep the Genesis design.
+ * Loaded only on the front page. The header, footer and buttons use the shared
+ * WorksPhase tokens from style.css so every page looks the same.
  */
 
 body.home {
-	--lp-ink: #1c1b19;
-	--lp-soft: #6e6961;
-	--lp-cream: #f4f0e8;
-	--lp-cream-2: #efe8db;
-	--lp-line: #e6dfd3;
-	--lp-line-strong: #d8cfc0;
-	--lp-dark: #1c1b19;
-	--lp-dark-hover: #34322e;
-	background: #ffffff;
+	--lp-ink: var(--text);
+	--lp-soft: var(--text-2);
+	--lp-cream: #f1ece2;
+	--lp-cream-2: #ebe4d6;
+	--lp-line: var(--border);
+	--lp-line-strong: #d9d0bf;
+	--lp-dark: var(--primary);
+	--lp-dark-hover: var(--primary-hover);
+	background: var(--surface);
 	color: var(--lp-ink);
 }
 
 body.home a:focus-visible,
-body.home button:focus-visible {
+body.home button:focus-visible,
+.page-template-page-contact a:focus-visible,
+.page-template-page-contact button:focus-visible {
 	border-radius: 9999px;
-	box-shadow: 0 0 0 3px rgba(28, 27, 25, 0.2);
+	box-shadow: var(--ring);
 	outline: none;
-}
-
-/* ---------- Header on the landing page ---------- */
-
-body.home .site-header {
-	background: rgba(255, 255, 255, 0.94);
-	border-bottom: 1px solid #eee9e0;
-}
-
-body.home .site-header__inner {
-	min-height: 68px;
-	gap: 20px;
-}
-
-body.home .brand {
-	font-size: 20px;
-	letter-spacing: -0.02em;
-}
-
-.brand__tag {
-	max-width: 96px;
-	padding-left: 12px;
-	border-left: 1px solid var(--lp-line-strong);
-	font-size: 10px;
-	font-weight: 500;
-	line-height: 1.3;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--lp-soft);
-}
-
-body.home .nav {
-	gap: 4px;
-}
-
-body.home .nav__link {
-	height: 36px;
-	padding: 0 14px;
-	border-radius: 9999px;
-	font-size: 13px;
-	color: var(--lp-soft);
-}
-
-body.home .nav__link:hover {
-	background: var(--lp-cream);
-	color: var(--lp-ink);
-}
-
-body.home .nav__link.is-active {
-	background: transparent;
-	color: var(--lp-ink);
-	text-decoration: underline;
-	text-underline-offset: 6px;
-	text-decoration-thickness: 1px;
-}
-
-body.home .nav__cta {
-	height: 38px;
-	margin-left: 8px;
-	padding: 0 20px;
-	border-color: var(--lp-dark);
-	border-radius: 9999px;
-	background: var(--lp-dark);
-	color: #ffffff;
-	font-size: 13px;
-}
-
-body.home .nav__cta:hover {
-	border-color: var(--lp-dark-hover);
-	background: var(--lp-dark-hover);
-	color: #ffffff;
-	box-shadow: 0 8px 20px rgba(28, 27, 25, 0.2);
 }
 
 /* ---------- Layout helpers ---------- */
@@ -1017,55 +948,30 @@ body.home .nav__cta:hover {
 	transform: translate(3px, -3px);
 }
 
-/* ---------- Footer on the landing page ---------- */
+/* ---------- Contact form on the Contact page ---------- */
 
-body.home .site-footer {
-	padding-top: 48px;
-	border-top: 0;
-	background: var(--lp-cream);
-	color: var(--lp-ink);
+.contact-form {
+	padding: 32px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	scroll-margin-top: 88px;
 }
 
-body.home .site-footer .brand {
-	color: var(--lp-ink);
+.contact-form .field input,
+.contact-form .field textarea {
+	background: var(--surface);
+	border-color: var(--border);
 }
 
-body.home .site-footer .overline {
-	color: var(--lp-soft);
+.contact-form .field input:focus,
+.contact-form .field textarea:focus {
+	border-color: var(--text);
+	box-shadow: var(--ring);
+	outline: none;
 }
 
-body.home .site-footer .muted {
-	color: var(--lp-soft);
-}
-
-body.home .site-footer .footer-list a {
-	color: var(--lp-ink);
-}
-
-body.home .site-footer .footer-list--plain a {
-	color: var(--lp-soft);
-}
-
-body.home .site-footer .footer-list a:hover,
-body.home .site-footer .footer-bottom a:hover {
-	color: var(--lp-soft);
-}
-
-body.home .site-footer .footer-bottom {
-	border-top-color: var(--lp-line-strong);
-	color: var(--lp-soft);
-}
-
-body.home .site-footer .footer-bottom a {
-	color: var(--lp-soft);
-}
-
-body.home .site-footer .footer-list a:hover {
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
-
-/* ---------- Responsive ---------- */
+/* ---------- Responsive (header and footer come from style.css on every page) ---------- */
 
 @media (max-width: 1024px) {
 	.lp-hero__inner {
@@ -1087,29 +993,6 @@ body.home .site-footer .footer-list a:hover {
 }
 
 @media (max-width: 900px) {
-	.brand__tag {
-		display: none;
-	}
-
-	/* Keep the primary CTA visible in the top row; the link row scrolls below it. */
-	body.home .site-header {
-		position: static;
-	}
-
-	body.home .site-header__inner {
-		position: relative;
-		padding: 10px 0 6px;
-	}
-
-	body.home .nav__cta {
-		position: absolute;
-		top: 10px;
-		right: 0;
-		height: 34px;
-		margin: 0;
-		padding: 0 16px;
-	}
-
 	.lp-hero__media {
 		min-height: 600px;
 	}
@@ -1137,10 +1020,6 @@ body.home .site-footer .footer-list a:hover {
 }
 
 @media (max-width: 720px) {
-	body.home .site-header__inner {
-		padding: 8px 0;
-	}
-
 	.lp-section {
 		padding-top: 48px;
 	}

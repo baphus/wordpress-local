@@ -43,6 +43,18 @@ function wr_theme_page_url( $slug ) {
 }
 
 /**
+ * URL of the blog index (the page set as the WordPress "Posts page").
+ * Falls back to /rates/ — the page this theme ships as the blog — when unset.
+ */
+function wr_theme_blog_url() {
+	$page_id = (int) get_option( 'page_for_posts' );
+	if ( $page_id ) {
+		return (string) get_permalink( $page_id );
+	}
+	return home_url( '/rates/' );
+}
+
+/**
  * URL of a stock placeholder image bundled with the theme.
  */
 function wr_theme_img( $name ) {
@@ -126,11 +138,14 @@ add_action( 'after_setup_theme', 'wr_theme_setup' );
 function wr_theme_assets() {
 	$version = wp_get_theme()->get( 'Version' );
 
-	wp_enqueue_style( 'wr-font-heading', 'https://api.fontshare.com/v2/css?f[]=general-sans@600,700&display=swap', array(), null );
-	wp_enqueue_style( 'wr-font-body', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap', array(), null );
+	wp_enqueue_style( 'wr-font-heading', 'https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap', array(), null );
+	wp_enqueue_style( 'wr-font-body', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap', array(), null );
 	wp_enqueue_style( 'wr-theme', get_stylesheet_uri(), array( 'wr-font-heading', 'wr-font-body' ), $version );
-	if ( is_front_page() ) {
+	if ( is_front_page() || is_page( 'contact' ) ) {
 		wp_enqueue_style( 'wr-landing', get_template_directory_uri() . '/assets/landing.css', array( 'wr-theme' ), $version );
+	}
+	if ( is_post_type_archive( 'wr_workspace' ) || is_page( 'about' ) || is_home() || is_singular( 'post' ) || is_category() || is_tag() ) {
+		wp_enqueue_style( 'wr-pages', get_template_directory_uri() . '/assets/pages.css', array( 'wr-theme' ), $version );
 	}
 	wp_enqueue_script( 'wr-site', get_template_directory_uri() . '/assets/site.js', array(), $version, true );
 }

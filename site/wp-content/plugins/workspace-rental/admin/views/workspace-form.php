@@ -29,21 +29,31 @@ WR_Admin::render_header( 'workspaces', $notice );
 ?>
 <div class="wr-page-head">
 	<div>
-		<a class="wr-back" href="<?php echo esc_url( WR_Admin::url( 'wr-workspaces' ) ); ?>">← Workspaces</a>
+		<a class="wr-back" href="<?php echo esc_url( WR_Admin::url( 'wr-workspaces' ) ); ?>"><?php wr_the_icon( 'arrow-left', 14 ); ?> Workspaces</a>
 		<h1 class="wr-page-title"><?php echo $is_new ? 'Add workspace' : 'Edit workspace'; ?></h1>
 		<?php if ( ! $is_new && $workspace['archived'] ) : ?>
 			<p class="wr-page-sub"><?php wr_chip( 'archived', 'Archived' ); ?> Hidden from the public site. Restore it from the Workspaces list when it's ready to rent again.</p>
+		<?php elseif ( ! $is_new ) : ?>
+			<p class="wr-page-sub">Update the listing, rates and photo. Changes appear on the public site immediately.</p>
+		<?php else : ?>
+			<p class="wr-page-sub">A workspace is one rentable unit. Add its details, rates and a photo to publish it on the public site.</p>
 		<?php endif; ?>
 	</div>
 	<?php if ( ! $is_new && ! $workspace['archived'] ) : ?>
 		<div class="wr-actions">
-			<a class="wr-btn wr-btn--secondary" href="<?php echo esc_url( $workspace['url'] ); ?>" target="_blank" rel="noopener">View public page ↗</a>
+			<a class="wr-btn wr-btn--secondary" href="<?php echo esc_url( $workspace['url'] ); ?>" target="_blank" rel="noopener">
+				<?php wr_the_icon( 'external', 16 ); ?>
+				View public page
+			</a>
 		</div>
 	<?php endif; ?>
 </div>
 
 <?php foreach ( $errors as $error ) : ?>
-	<div class="wr-notice wr-notice--error" role="alert"><?php echo esc_html( $error ); ?></div>
+	<div class="wr-notice wr-notice--error" role="alert">
+		<span class="wr-notice__icon" aria-hidden="true"><?php wr_the_icon( 'alert', 16 ); ?></span>
+		<span><?php echo esc_html( $error ); ?></span>
+	</div>
 <?php endforeach; ?>
 
 <form method="post" enctype="multipart/form-data" action="<?php echo esc_url( $is_new ? WR_Admin::url( 'wr-workspaces', array( 'action' => 'new' ) ) : WR_Admin::url( 'wr-workspaces', array( 'action' => 'edit', 'id' => $id ) ) ); ?>" class="wr-form-layout">
@@ -123,7 +133,7 @@ WR_Admin::render_header( 'workspaces', $notice );
 		<section class="wr-card wr-card--pad">
 			<h2 class="wr-card__title">Photo</h2>
 			<?php if ( ! $is_new && $workspace['photo_url'] ) : ?>
-				<img class="wr-photo-preview" src="<?php echo esc_url( $workspace['photo_url'] ); ?>" alt="">
+				<img class="wr-photo-preview" src="<?php echo esc_url( $workspace['photo_url'] ); ?>" alt="Current photo for <?php echo esc_attr( $workspace['name'] ); ?>">
 				<label class="wr-check wr-check--plain">
 					<input type="checkbox" name="remove_photo" value="1">
 					<span>Remove current photo</span>

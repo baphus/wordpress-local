@@ -1,7 +1,8 @@
 <?php
 /**
- * Public booking inquiry form: renders the form and turns a submission into
- * a customer (matched or created by email) plus a Pending reservation.
+ * Public forms: the booking inquiry form (turns a submission into a customer
+ * plus a Pending reservation) and the general contact form (stores a message
+ * for staff under Rentals → Messages).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -9,11 +10,13 @@ defined( 'ABSPATH' ) || exit;
 class WR_Inquiry {
 
 	/**
-	 * Hooks the form handler for both logged-in and anonymous visitors.
+	 * Hooks the form handlers for both logged-in and anonymous visitors.
 	 */
 	public static function init() {
 		add_action( 'admin_post_nopriv_wr_inquiry', array( __CLASS__, 'handle' ) );
 		add_action( 'admin_post_wr_inquiry', array( __CLASS__, 'handle' ) );
+		add_action( 'admin_post_nopriv_wr_contact', array( __CLASS__, 'handle_contact' ) );
+		add_action( 'admin_post_wr_contact', array( __CLASS__, 'handle_contact' ) );
 	}
 
 	/**
@@ -235,6 +238,136 @@ class WR_Inquiry {
 		}
 
 		wp_safe_redirect( add_query_arg( 'inquiry', 'success', $back ) . '#inquiry' );
+		exit;
+	}
+
+	/**
+	 * Returns the contact form notice for the current request, or null.
+	 */
+	public static function contact_notice() {
+		$result = isset( $_GET['contact'] ) ? sanitize_key( wp_unslash( $_GET['contact'] ) ) : '';
+		if ( '' === $result ) {
+			return null;
+		}
+
+		$messages = array(
+			'success' => array( 'success', "Thank you! Your message has been sent. Our team will get back to you within one business day." ),
+			'invalid' => array( 'error', "Please check the form and make sure your name, a valid email address and a message are filled in." ),
+		);
+
+		$notice = $messages[ $result ] ?? array( 'error', "We couldn't send your message. Please try again or email us directly." );
+		return array(
+			'type'    => $notice[0],
+			'message' => $notice[1],
+		);
+	}
+
+	/**
+	 * Renders the general contact form (shown on the Contact page).
+	 */
+	public static function render_contact_form() {
+		$notice = self::contact_notice();
+
+		ob_start();
+		?>
+		<div id="contact-form" class="inquiry contact-form">
+			<div class="inquiry__head">
+				<p class="overline">Send a message</p>
+				<h2 class="section-title">Questions? Write to us</h2>
+				<p class="muted">Tell us what you need and our team will reply by email or phone — usually within one business day.</p>
+			</div>
+
+			<?php if ( $notice ) : ?>
+				<div class="alert alert--<?php echo esc_attr( $notice['type'] ); ?>" role="status"><?php echo esc_html( $notice['message'] ); ?></div>
+			<?php endif; ?>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="form" novalidate>
+				<input type="hidden" name="action" value="wr_contact">
+				<?php wp_nonce_field( 'wr_contact', 'wr_contact_nonce' ); ?>
+
+				<p class="hp" aria-hidden="true">
+					<label for="wrc-website">Leave this field empty</label>
+					<input type="text" id="wrc-website" name="wr_website" tabindex="-1" autocomplete="off">
+				</p>
+
+				<div class="form__row">
+					<div class="field">
+						<label for="wrc-name">Full name</label>
+						<input type="text" id="wrc-name" name="name" required autocomplete="name">
+					</div>
+					<div class="field">
+						<label for="wrc-email">Email</label>
+						<input type="email" id="wrc-email" name="email" required autocomplete="email">
+					</div>
+				</div>
+
+				<div class="form__row">
+					<div class="field">
+						<label for="wrc-phone">Phone <span class="optional">(optional)</span></label>
+						<input type="tel" id="wrc-phone" name="phone" autocomplete="tel">
+					</div>
+					<div class="field">
+						<label for="wrc-subject">Subject <span class="optional">(optional)</span></label>
+						<input type="text" id="wrc-subject" name="subject" placeholder="Booking, rates, a specific workspace…">
+					</div>
+				</div>
+
+				<div class="field">
+					<label for="wrc-message">Message</label>
+					<textarea id="wrc-message" name="message" rows="5" required placeholder="What can we help you with?"></textarea>
+				</div>
+
+				<div class="form__actions">
+					<button type="submit" class="btn btn--primary btn--lg">Send message</button>
+					<span class="muted small">We usually reply within one business day.</span>
+				</div>
+			</form>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Handles a submitted contact message, then redirects back to the Contact page.
+	 */
+	public static function handle_contact() {
+		$back = wp_get_referer();
+		if ( ! $back || false === strpos( $back, home_url() ) ) {
+			$page = get_page_by_path( 'contact' );
+			$back = $page ? get_permalink( $page ) : home_url( '/' );
+		}
+		$back = remove_query_arg( array( 'contact', 'inquiry' ), $back );
+
+		$fail = static function ( $reason ) use ( $back ) {
+			wp_safe_redirect( add_query_arg( 'contact', $reason, $back ) . '#contact-form' );
+			exit;
+		};
+
+		$nonce = isset( $_POST['wr_contact_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['wr_contact_nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'wr_contact' ) ) {
+			$fail( 'invalid' );
+		}
+
+		// Honeypot: silently pretend success without saving anything.
+		if ( '' !== trim( (string) wp_unslash( $_POST['wr_website'] ?? '' ) ) ) {
+			wp_safe_redirect( add_query_arg( 'contact', 'success', $back ) . '#contact-form' );
+			exit;
+		}
+
+		$saved = WR_Messages::save(
+			array(
+				'name'    => wp_unslash( $_POST['name'] ?? '' ),
+				'email'   => wp_unslash( $_POST['email'] ?? '' ),
+				'phone'   => wp_unslash( $_POST['phone'] ?? '' ),
+				'subject' => wp_unslash( $_POST['subject'] ?? '' ),
+				'message' => wp_unslash( $_POST['message'] ?? '' ),
+			)
+		);
+		if ( is_wp_error( $saved ) ) {
+			$fail( in_array( $saved->get_error_code(), array( 'name', 'email', 'message' ), true ) ? 'invalid' : 'failed' );
+		}
+
+		wp_safe_redirect( add_query_arg( 'contact', 'success', $back ) . '#contact-form' );
 		exit;
 	}
 }

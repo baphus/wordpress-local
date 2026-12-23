@@ -1,6 +1,7 @@
 <?php
 /**
- * Site header: sticky 56px nav with backdrop blur.
+ * Site header: the same bar on every public page — WorksPhase logo, pill nav
+ * with a single active pill, and the Book Now pill.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -16,10 +17,10 @@ $wr_nav = array(
 		'url'    => wr_theme_workspaces_url(),
 		'active' => is_post_type_archive( 'wr_workspace' ) || is_singular( 'wr_workspace' ),
 	),
-	'rates'      => array(
-		'label'  => 'Rates',
-		'url'    => wr_theme_page_url( 'rates' ),
-		'active' => is_page( 'rates' ),
+	'blog'       => array(
+		'label'  => 'Blog',
+		'url'    => wr_theme_blog_url(),
+		'active' => is_home() || is_singular( 'post' ) || is_category() || is_tag(),
 	),
 	'about'      => array(
 		'label'  => 'About',
@@ -46,17 +47,17 @@ $wr_nav = array(
 
 <header class="site-header">
 	<div class="container site-header__inner">
-		<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a>
-		<?php if ( is_front_page() ) : ?>
-			<span class="brand__tag">Rental offices &amp; desks</span>
-		<?php endif; ?>
+		<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
+			<img class="brand__logo" src="<?php echo esc_url( wr_theme_img( 'logo-full.png' ) ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="172" height="30">
+		</a>
 
 		<nav class="nav" aria-label="Main navigation">
 			<?php foreach ( $wr_nav as $item ) : ?>
 				<a class="nav__link<?php echo $item['active'] ? ' is-active' : ''; ?>" href="<?php echo esc_url( $item['url'] ); ?>"<?php echo $item['active'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item['label'] ); ?></a>
 			<?php endforeach; ?>
-			<a class="btn btn--secondary btn--sm nav__cta" href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Book Now</a>
 		</nav>
+
+		<a class="nav__cta" href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Book Now</a>
 	</div>
 </header>
 

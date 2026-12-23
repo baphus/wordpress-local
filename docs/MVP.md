@@ -12,22 +12,35 @@ Public site (marketing):
 - **Home** (`front-page.php`) — hero, amenities strip from live data, values, "Explore
   Spaces" cards for available workspaces, statement banner, pricing plan from the lowest
   published rates, contact block and links.
-- **Workspaces** archive `/workspaces/` — one card per published workspace.
+- **Workspaces** archive `/workspaces/` — photo hero with the inset "Work in Workspace"
+  title, then a two-column card grid (photo, name tab, blurb, capacity, from-rates,
+  Book Now). One card per published workspace.
 - **Workspace detail** — description, amenities, capacity, rates; booking inquiry form
   when the workspace is Available.
-- **Rates** — table of all published workspaces with daily/monthly rates and status.
-- **About**, **Contact** — editor-managed copy; contact details come from the Customizer.
+- **Blog** — the WordPress posts page (still at `/rates/`): `home.php` lists published
+  posts as cards (photo, date, category chips, title, excerpt, "Read article") with
+  pagination; `single.php` shows one article. Posts, categories and featured images are
+  managed natively in wp-admin. The old Rates table page is gone — rates are on every
+  workspace page and in the landing pricing plan.
+- **About** — photo hero with inset title, intro copy from the editor, values (one
+  highlighted card), "Our Work Facilities", "A Glimpse Inside" mosaic.
+- **Contact** — editor-managed copy, contact details from the Customizer, and the contact
+  form (stored as messages, see the dashboard's Messages screen).
 
-Staff dashboard (`Rentals` menu in wp-admin, own top bar, Genesis design):
+Staff dashboard (`Rentals` menu in wp-admin, own shell: sidebar + top bar, Genesis design,
+light and dark themes):
 
-- **Dashboard** — counts (workspaces by status, pending reservations) and recent bookings.
-- **Workspaces** — list (Active / Archived tabs), add, edit, photo upload, archive,
-  restore, delete (blocked when reservations exist).
+- **Dashboard** — greeting and momentum card, four key metrics (booked value, workspaces,
+  this month, pending requests), a 12-month booked-value chart (Monthly / Quarterly),
+  a next-best-action panel, live availability, and the latest five bookings.
+- **Workspaces** — list (Active / Archived tabs, thumbnail, capacity, rates, status),
+  add, edit, photo upload, archive, restore, delete (blocked when reservations exist).
 - **Customers** — list (Active / Archived), add, edit, detail with booking history,
   archive, restore, delete (blocked when reservations exist).
 - **Reservations** — list with status filter tabs and quick Approve/Reject, detail view
   with Approve/Reject, add/edit form with auto-suggested amount, status changes.
-- **Settings** (administrators only) — currency symbol.
+- **Messages** — contact-form messages, newest first; delete.
+- **Settings** (administrators only) — currency symbol, with a live amount preview.
 
 ## Decisions
 
@@ -49,7 +62,9 @@ Staff dashboard (`Rentals` menu in wp-admin, own top bar, Genesis design):
 | Archive | Post status draft; archive/draft means archived |
 | Public inquiry | `admin-post.php` (`admin_post_nopriv_wr_inquiry` / `admin_post_wr_inquiry`), nonce + honeypot |
 | Contact details | Theme Customizer: email, phone, address, hours |
-| Dashboard shell | wp-admin pages under one top-level `Rentals` menu; WP admin chrome hidden on those pages via CSS; every page checks the capability; every form is nonce-protected |
+| Dashboard shell | wp-admin pages under one top-level `Rentals` menu; own shell (sidebar + top bar); WP admin chrome hidden on those pages via CSS; every page checks the capability; every form is nonce-protected |
+| Dashboard theme | Light (warm ivory, WorksPhase brand) by default, with a dark theme (near-black, indigo highlights) toggled in the top bar; stored in `localStorage`, follows the OS preference on first visit, applied before first paint |
+| Dashboard search | `⌘K` / `Ctrl+K` command palette over pages, customers, workspaces and reservations (client-side, no extra queries) |
 | Form handling | All dashboard POST actions and redirects run on `admin_init` (before output); validation errors are kept in memory and the form is re-rendered with the entered values |
 
 ## Not included (skipped for the MVP)
@@ -58,6 +73,8 @@ Staff dashboard (`Rentals` menu in wp-admin, own top bar, Genesis design):
 - Online payments.
 - Customer accounts or logins.
 - Search and pagination in dashboard lists (status filter tabs only on reservations).
+  The top-bar search is a client-side command palette over the records already on the
+  page, not a server search.
 - Multiple staff roles or per-user permissions beyond `rental_staff` / administrator.
 - Translations; the UI is English only.
 - The `design.txt` secondary green (`#20970B`) is reserved for the design-system
@@ -69,7 +86,9 @@ Staff dashboard (`Rentals` menu in wp-admin, own top bar, Genesis design):
 
 ```
 workspace-rental.php          bootstrap, activation (role, capability, currency default)
-includes/helpers.php          wr_currency, wr_money, wr_valid_date, wr_today, wr_date, wr_chip
+includes/helpers.php          wr_currency, wr_money, wr_money_short, wr_valid_date,
+                              wr_today, wr_date, wr_date_short, wr_chip, wr_initials,
+                              wr_icon / wr_the_icon (inline SVG set)
 includes/class-wr-workspaces.php    WR_Workspaces: register, get, sanitize, validate, save,
                                     archive, restore, delete, has_reservations, query,
                                     published, available, count_by_status
@@ -78,11 +97,16 @@ includes/class-wr-customers.php     WR_Customers: register, get, sanitize, valid
 includes/class-wr-reservations.php  WR_Reservations: register, units, rate_for,
                                     suggest_amount, has_conflict, get, sanitize, validate,
                                     save, set_status, query, for_customer, recent, counts
+includes/class-wr-stats.php         WR_Stats: monthly_series, revenue_trend, month_trend,
+                                    overview, upcoming, workspace_schedule, type_split,
+                                    latest_reservations, highlight
 includes/class-wr-inquiry.php       WR_Inquiry: render_form, handle, notice
 includes/class-wr-admin.php         WR_Admin: menu, assets, handle_admin_request,
-                                    page callbacks, render_header/footer
+                                    page callbacks, render_header/footer (shell),
+                                    nav_items, search_index, dashboard_data
 admin/views/*.php             one view per screen
-assets/admin.css, admin.js    dashboard styles (Genesis tokens) and small behaviour
+assets/admin.css, admin.js    dashboard styles (Genesis tokens, light + dark themes)
+                              and behaviour (theme toggle, chart, search palette, menus)
 ```
 
 Post meta keys: `_wr_type`, `_wr_capacity`, `_wr_amenities`, `_wr_day_rate`,
@@ -95,30 +119,41 @@ The workspace photo is the post's featured image.
 
 ```
 functions.php                 theme supports, assets, Customizer contact fields,
-                              wr_theme_* helpers (workspaces URL, page URL, money text, icons)
-header.php, footer.php        public header (sticky, 56px) and footer
+                              wr_theme_* helpers (workspaces/blog/page URLs, money text, icons)
+header.php, footer.php        public header (WorksPhase logo, pill nav, Book Now) and footer
 front-page.php                landing page
-archive-wr_workspace.php      /workspaces/
+archive-wr_workspace.php      /workspaces/ ("Work in Workspace" layout)
 single-wr_workspace.php       workspace detail + inquiry form
-page-rates.php, page-contact.php, page.php, index.php, 404.php
-template-parts/workspace-card.php
-style.css                     shared public styles (Genesis tokens)
-assets/landing.css            landing-only styles
+home.php, single.php          blog index (posts page) and single article
+page-about.php                About template
+page-contact.php              Contact template + contact form
+page.php, index.php, 404.php  fallbacks
+template-parts/workspace-card.php, post-card.php
+style.css                     shared public styles (WorksPhase tokens, header, footer, cards)
+assets/landing.css            landing + contact-form styles
+assets/pages.css              workspaces, about, blog styles
 assets/site.js                keeps the inquiry end date on or after the start date
-assets/img/*.jpg              placeholder stock photos (see README)
+assets/img/*.jpg, logo-*.png  placeholder stock photos and the WorksPhase logo (see README)
 ```
 
 ### Design
 
-- Dashboard: `design.txt` (Genesis). Tokens: primary `#6366F1`, hover `#4F46E5`,
-  neutral `#9C9C9C`, background `#FAFAFA`, surface `#FFFFFF`, text `#0A0A0A` / `#6B6B6B`,
-  border `#E8E8EC`, success `#10B981`, warning `#F59E0B`, error `#EF4444`. Fonts: General
-  Sans (headings), DM Sans (body), JetBrains Mono. 4px spacing grid; radii 6px buttons
-  and inputs, 8px panels, 12px cards, 9999px pills; shadows only on hover/focus; indigo
-  only for interactive elements; one filled primary button per view section.
-- Public site: same tokens; the landing page uses a warmer editorial treatment (cream
-  panels, dark pill buttons, large rounded photography) following the supplied
-  reference. `style.css` is shared by the other public pages.
+- Dashboard: `design.txt` (Genesis), skinned to the WorksPhase brand. Tokens: primary
+  `#6366F1`, hover `#4F46E5`, neutral `#9C9C9C`, success `#10B981`, warning `#F59E0B`,
+  error `#EF4444`; light theme canvas Warm Ivory `#F7F4EB` with Soft Beige `#E8E2D8`
+  borders, dark theme canvas `#0B0E17` with `#1F2740` borders (indigo highlights in
+  both). Fonts: General Sans (headings), DM Sans (body), JetBrains Mono. 4px spacing
+  grid; radii 6px buttons and inputs, 8px panels, 12px cards, 9999px pills; shadows only
+  on hover/focus; indigo only for interactive elements; one filled primary button per
+  view section. Shell: fixed sidebar (brand, nav with badges, occupancy panel, user),
+  sticky top bar (search palette, notifications, theme toggle, account menu). Tables
+  stack into labelled cards below 640px.
+- Public site: the WorksPhase brand kit. Warm Ivory `#F7F4EB` background, Deep Charcoal
+  `#292521` text, Muted Taupe `#A99B89` accents, Soft Beige `#E8E2D8` borders, white
+  surfaces; Poppins for headings, Inter for body and UI. One header on every page (full
+  logo, pill nav with a single active pill, Book Now pill); the landing, Workspaces,
+  About, Blog and article pages follow the supplied reference layouts
+  (`assets/landing.css`, `assets/pages.css`).
 
 ## Testing
 
@@ -135,8 +170,9 @@ Both scripts clean up the records they create.
 
 1. Install WordPress on the host.
 2. Upload and activate the plugin and theme (see README).
-3. Create the four pages and assign the Rates and Contact templates; set the static
-   front page and the `/%postname%/` permalink structure.
+3. Create the pages: Home (front page), About (template About), Blog (posts page),
+   Contact (template Contact); set the static front page and the `/%postname%/`
+   permalink structure.
 4. Create staff users with the Rental Staff role if needed.
 5. Set contact details (Customizer) and currency (Rentals → Settings).
 6. Import the database (standard WordPress tables only) if moving existing data.

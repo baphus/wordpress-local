@@ -45,17 +45,24 @@ WR_Admin::render_header( 'reservations', $notice );
 ?>
 <div class="wr-page-head">
 	<div>
-		<a class="wr-back" href="<?php echo esc_url( $cancel_url ); ?>">← <?php echo $is_new ? 'Reservations' : 'Reservation'; ?></a>
+		<a class="wr-back" href="<?php echo esc_url( $cancel_url ); ?>"><?php wr_the_icon( 'arrow-left', 14 ); ?> <?php echo $is_new ? 'Reservations' : 'Reservation'; ?></a>
 		<h1 class="wr-page-title"><?php echo $is_new ? 'New reservation' : 'Edit reservation #' . (int) $id; ?></h1>
+		<?php if ( $is_new ) : ?>
+			<p class="wr-page-sub">Pick a customer and workspace, then choose the dates. The amount is suggested from the workspace rate.</p>
+		<?php endif; ?>
 	</div>
 </div>
 
 <?php foreach ( $errors as $error ) : ?>
-	<div class="wr-notice wr-notice--error" role="alert"><?php echo esc_html( $error ); ?></div>
+	<div class="wr-notice wr-notice--error" role="alert">
+		<span class="wr-notice__icon" aria-hidden="true"><?php wr_the_icon( 'alert', 16 ); ?></span>
+		<span><?php echo esc_html( $error ); ?></span>
+	</div>
 <?php endforeach; ?>
 
 <?php if ( empty( $customers ) || empty( $workspaces ) ) : ?>
 	<section class="wr-card wr-empty">
+		<span class="wr-empty__icon"><?php wr_the_icon( 'calendar', 20 ); ?></span>
 		<p>You need at least one active workspace and one active customer before creating a reservation.</p>
 		<p class="wr-muted">
 			<?php if ( empty( $workspaces ) ) : ?>

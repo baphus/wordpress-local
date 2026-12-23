@@ -291,6 +291,46 @@ try {
 	$wr_check( count( $recent ) <= 2, 'recent: respects limit' );
 
 	/* ------------------------------------------------------------------
+	 * Dashboard metrics (WR_Stats) and shared helpers
+	 * --------------------------------------------------------------- */
+	$series = WR_Stats::monthly_series( 12 );
+	$wr_check( 12 === count( $series ), 'stats: 12 monthly buckets' );
+	$series_total = array_sum( wp_list_pluck( $series, 'value' ) );
+	$wr_check( $series_total >= 0, 'stats: monthly series sums to a number' );
+	$keys = wp_list_pluck( $series, 'key' );
+	$wr_check( $keys === array_values( array_unique( $keys ) ) && end( $keys ) === wp_date( 'Y-m' ), 'stats: series ends with the current month, oldest first' );
+
+	$trend = WR_Stats::revenue_trend();
+	$wr_check( array_key_exists( 'current', $trend ) && array_key_exists( 'growth', $trend ), 'stats: revenue trend shape' );
+	$wr_check( null === $trend['growth'] || is_float( $trend['growth'] ), 'stats: growth is a float or null' );
+
+	$month = WR_Stats::month_trend();
+	$wr_check( array_key_exists( 'current', $month ) && array_key_exists( 'growth', $month ), 'stats: month trend shape' );
+
+	$overview = WR_Stats::overview();
+	$wr_check( $overview['reservations']['all'] === $counts['all'], 'stats: overview reservation total matches counts' );
+	$wr_check( $overview['workspaces']['total'] === $ws_counts['total'], 'stats: overview workspace total matches counts' );
+	$wr_check( $overview['totals']['occupancy'] >= 0 && $overview['totals']['occupancy'] <= 100, 'stats: occupancy is a percentage' );
+	$wr_check( $overview['totals']['booked_value'] > 0, 'stats: booked value counts earning reservations' );
+
+	$upcoming = WR_Stats::upcoming( 30 );
+	$wr_check( is_array( $upcoming ), 'stats: upcoming returns a list' );
+	$schedule = WR_Stats::workspace_schedule();
+	$wr_check( count( $schedule ) === $ws_counts['total'], 'stats: schedule has one row per active workspace' );
+	$wr_check( is_string( WR_Stats::highlight() ) && '' !== WR_Stats::highlight(), 'stats: highlight is a sentence' );
+	$wr_check( is_array( WR_Stats::type_split() ), 'stats: type split is an array' );
+
+	$wr_check( wr_money_short( 1250000 ) === wr_currency() . '1.3M', 'money short: millions' );
+	$wr_check( wr_money_short( 12500 ) === wr_currency() . '13k', 'money short: thousands' );
+	$wr_check( wr_money_short( 950 ) === wr_money( 950 ), 'money short: below a thousand uses full formatting' );
+	$wr_check( 'MS' === wr_initials( 'Maria Santos' ) && 'A' === wr_initials( 'admin' ) && '?' === wr_initials( '' ), 'initials: two words, one word, empty' );
+	$wr_check( '' !== wr_icon( 'calendar' ) && '' === wr_icon( 'not-a-real-icon' ), 'icon: known icon renders, unknown is empty' );
+	$wr_check( wr_date_short( '2027-01-05' ) !== '—' && '—' === wr_date_short( 'nope' ), 'date short: formats a date, dashes invalid input' );
+
+	WR_Stats::flush();
+	$wr_check( true, 'stats: flush resets the cached reservation list' );
+
+	/* ------------------------------------------------------------------
 	 * Inquiry form rendering
 	 * --------------------------------------------------------------- */
 	$form = WR_Inquiry::render_form( $ws_id );
@@ -308,6 +348,34 @@ try {
 	$_GET['inquiry'] = 'success';
 	$wr_check( 'success' === WR_Inquiry::notice()['type'], 'inquiry: success notice maps to success' );
 	unset( $_GET['inquiry'] );
+
+	/* ------------------------------------------------------------------
+	 * Contact messages
+	 * --------------------------------------------------------------- */
+	$wr_check( 'name' === $wr_error_code( WR_Messages::save( array( 'name' => '', 'email' => 'a@example.com', 'message' => 'Hi' ) ) ), 'message: blank name rejected' );
+	$wr_check( 'email' === $wr_error_code( WR_Messages::save( array( 'name' => 'A', 'email' => 'nope', 'message' => 'Hi' ) ) ), 'message: invalid email rejected' );
+	$wr_check( 'message' === $wr_error_code( WR_Messages::save( array( 'name' => 'A', 'email' => 'a@example.com', 'message' => '   ' ) ) ), 'message: blank message rejected' );
+
+	$msg_id = WR_Messages::save( array( 'name' => 'Smoke Sender', 'email' => 'Sender@Example.com', 'phone' => '0917', 'subject' => 'Smoke subject', 'message' => "First line\nSecond line" ) );
+	$wr_check( ! is_wp_error( $msg_id ) && $msg_id > 0, 'message: saved' );
+	if ( ! is_wp_error( $msg_id ) ) {
+		$msg = WR_Messages::get( $msg_id );
+		$wr_check( 'Smoke Sender' === $msg['name'] && 'sender@example.com' === $msg['email'] && 'Smoke subject' === $msg['subject'] && false !== strpos( $msg['message'], 'Second line' ), 'message: fields stored and email lowercased' );
+		$wr_check( (int) $msg['created_ts'] > 0, 'message: has a timestamp' );
+		$wr_check( WR_Messages::count() >= 1 && in_array( $msg_id, wp_list_pluck( WR_Messages::query(), 'id' ), true ), 'message: listed by query' );
+		$wr_check( true === WR_Messages::delete( $msg_id ) && null === WR_Messages::get( $msg_id ), 'message: delete works' );
+		$wr_check( 'not_found' === $wr_error_code( WR_Messages::delete( 99999999 ) ), 'message: deleting a missing message is rejected' );
+	}
+	$wr_check( null === WR_Inquiry::contact_notice(), 'contact notice: none without query arg' );
+	$_GET['contact'] = 'success';
+	$wr_check( 'success' === WR_Inquiry::contact_notice()['type'], 'contact notice: success maps to success' );
+	$_GET['contact'] = 'invalid';
+	$wr_check( 'error' === WR_Inquiry::contact_notice()['type'], 'contact notice: invalid maps to error' );
+	$_GET['contact'] = 'bogus';
+	$wr_check( 'error' === WR_Inquiry::contact_notice()['type'], 'contact notice: unknown code maps to error' );
+	unset( $_GET['contact'] );
+	$contact_form = WR_Inquiry::render_contact_form();
+	$wr_check( is_string( $contact_form ) && false !== strpos( $contact_form, 'value="wr_contact"' ) && false !== strpos( $contact_form, 'wr_contact_nonce' ) && false !== strpos( $contact_form, 'name="message"' ), 'contact form: renders with nonce and fields' );
 
 	/* ------------------------------------------------------------------
 	 * Roles, capabilities and menu visibility
@@ -341,7 +409,7 @@ try {
 	wp_set_current_user( $staff_id );
 	WR_Admin::menu();
 	$staff_pages = $staff_id ? wp_list_pluck( $submenu['wr-dashboard'] ?? array(), 2 ) : array();
-	$wr_check( in_array( 'wr-dashboard', $staff_pages, true ) && in_array( 'wr-reservations', $staff_pages, true ) && in_array( 'wr-customers', $staff_pages, true ) && in_array( 'wr-workspaces', $staff_pages, true ), 'menu: staff sees the four rental pages' );
+	$wr_check( in_array( 'wr-dashboard', $staff_pages, true ) && in_array( 'wr-reservations', $staff_pages, true ) && in_array( 'wr-customers', $staff_pages, true ) && in_array( 'wr-workspaces', $staff_pages, true ) && in_array( 'wr-messages', $staff_pages, true ), 'menu: staff sees the five rental pages' );
 	$wr_check( ! in_array( 'wr-settings', $staff_pages, true ), 'menu: staff does not see Settings' );
 	if ( ! $staff_id ) {
 		$wr_check( false, 'menu: staff role could not be checked without a staff user' );

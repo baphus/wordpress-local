@@ -30,8 +30,8 @@ $wr_phone = wr_theme_contact( 'phone' );
 			endwhile;
 			?>
 			<div class="contact-actions">
-				<a class="btn btn--primary btn--lg" href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Browse workspaces</a>
-				<a class="btn btn--secondary btn--lg" href="<?php echo esc_url( wr_theme_page_url( 'rates' ) ); ?>">See rental rates</a>
+				<a class="btn btn--secondary btn--lg" href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Browse workspaces</a>
+				<a class="btn btn--secondary btn--lg" href="<?php echo esc_url( wr_theme_blog_url() ); ?>">Read the blog</a>
 			</div>
 		</div>
 
@@ -58,5 +58,16 @@ $wr_phone = wr_theme_contact( 'phone' );
 		</aside>
 	</div>
 </section>
+
+<?php if ( class_exists( 'WR_Inquiry' ) ) : ?>
+	<?php $wr_contact_form = WR_Inquiry::render_contact_form(); ?>
+	<?php if ( $wr_contact_form ) : ?>
+		<section class="section section--tight" aria-label="Send a message">
+			<div class="container container--narrow">
+				<?php echo $wr_contact_form; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in WR_Inquiry::render_contact_form(). ?>
+			</div>
+		</section>
+	<?php endif; ?>
+<?php endif; ?>
 
 <?php get_footer(); ?>

@@ -137,7 +137,7 @@ $wr_phone = wr_theme_contact( 'phone' );
 						<p class="lp-hero__lead">Private offices and dedicated desks you can rent by the day or by the month. Clear rates, a simple booking process, and real people who reply.</p>
 						<div class="lp-hero__actions">
 							<a class="lp-btn lp-btn--light" href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Book Now</a>
-							<a class="lp-btn lp-btn--outline-light" href="<?php echo esc_url( wr_theme_page_url( 'rates' ) ); ?>">Read More</a>
+							<a class="lp-btn lp-btn--outline-light" href="<?php echo esc_url( wr_theme_blog_url() ); ?>">Read More</a>
 						</div>
 					</div>
 
@@ -277,9 +277,6 @@ $wr_phone = wr_theme_contact( 'phone' );
 						</article>
 					<?php endforeach; ?>
 				</div>
-				<div class="lp-explore__foot">
-					<a class="lp-btn lp-btn--dark" href="<?php echo esc_url( wr_theme_page_url( 'rates' ) ); ?>">See full rental rates</a>
-				</div>
 			</div>
 		</section>
 	<?php endif; ?>
@@ -310,7 +307,7 @@ $wr_phone = wr_theme_contact( 'phone' );
 						<h3>Rentals</h3>
 						<ul>
 							<li><a href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Workspaces</a></li>
-							<li><a href="<?php echo esc_url( wr_theme_page_url( 'rates' ) ); ?>">Rental rates</a></li>
+							<li><a href="<?php echo esc_url( wr_theme_blog_url() ); ?>">Blog</a></li>
 							<li><a href="<?php echo esc_url( wr_theme_workspaces_url() ); ?>">Book a workspace</a></li>
 						</ul>
 					</div>
