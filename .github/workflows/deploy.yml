@@ -93,12 +93,11 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          # InfinityFree's FTPS data channel drops from Node-based clients
+          # (TLS session resumption is rejected), so this deploys over plain
+          # FTP. Credentials travel unencrypted. See docs/DEPLOYMENT.md.
+          protocol: ftp
           port: 21
-          # InfinityFree's FTPS certificate does not validate strictly and its
-          # data channel drops when TLS session resumption is enforced, so the
-          # connection is relaxed. Traffic is still encrypted; the server
-          # identity is not verified. See docs/DEPLOYMENT.md.
           security: loose
           local-dir: ./site/wp-content/themes/workspace-rental/
           server-dir: /htdocs/wp-content/themes/workspace-rental/
@@ -129,7 +128,7 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           security: loose
           local-dir: ./site/wp-content/plugins/workspace-rental/

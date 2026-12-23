@@ -17,10 +17,29 @@ are redacted here because this repository is public.
 | FTP host | your InfinityFree FTP host (from the control panel) |
 | FTP username | your InfinityFree FTP username (from the control panel) |
 | FTP password | stored only in GitHub Secrets |
-| Connection | FTPS (explicit TLS), port 21 |
+| Connection | plain FTP, port 21 (see the note below) |
 | WordPress root | `/htdocs/` |
 | Theme target | `/htdocs/wp-content/themes/workspace-rental/` |
 | Plugin target | `/htdocs/wp-content/plugins/workspace-rental/` |
+
+## Why the deploy uses plain FTP, not FTPS
+
+FTPS was tried first and does not work from GitHub Actions against InfinityFree:
+
+- `Server sent FIN packet unexpectedly` — the TLS handshake is cut off by the host.
+- With `security: loose`, it then fails with `Error: read ECONNRESET (data socket)`
+  after logging in and listing files.
+
+The cause is that InfinityFree's FTPS server requires TLS session resumption on the
+data connection, which the Node.js FTP client used by GitHub Actions refuses to do.
+This is a host/client incompatibility, not a configuration mistake.
+
+The workflow therefore deploys over **plain FTP**. The upload is still limited to the
+custom theme and plugin, still never deletes remote files, and never touches
+WordPress core, `wp-config.php`, `uploads/` or the database. The trade-off is that the
+FTP username and password travel unencrypted during the transfer. If you later need
+encryption, run the deploy from your own machine with a desktop FTP client instead of
+from GitHub Actions.
 
 ## Required GitHub Secrets
 
@@ -71,7 +90,7 @@ The workflow fails fast with a clear message if any secret is missing.
 3. Watch the run:
    - **PHP syntax check** runs first. If any PHP file has a syntax error, the deploy is
      aborted and your live site is untouched.
-   - **Deploy theme** and **Deploy plugin** upload only changed files over FTPS.
+   - **Deploy theme** and **Deploy plugin** upload only changed files over FTP.
 4. When the run is green, the **Deployment summary** at the bottom of the run confirms
    what was uploaded and that no remote deletions happened.
 
@@ -105,12 +124,10 @@ The workflow fails fast with a clear message if any secret is missing.
 ## Troubleshooting
 
 - **"GitHub secret FTP_SERVER is not set"** — add the three secrets (see above).
-- **FTPS connection fails** — InfinityFree's FTPS certificate does not validate
-  strictly and its data channel drops when TLS session resumption is enforced, so the
-  workflow sets `security: loose`. This keeps the connection encrypted but stops the
-  server identity from being verified strictly. If your account rejects FTPS entirely,
-  change `protocol: ftps` to `protocol: ftp` in both deploy steps (plain FTP,
-  unencrypted) and re-run.
+- **FTPS connection fails** — see "Why the deploy uses plain FTP, not FTPS" above. The
+  workflow already uses plain FTP for this reason. If you want to try FTPS again, change
+  `protocol: ftp` back to `protocol: ftps` in both deploy steps and expect the same
+  `FIN packet` / `ECONNRESET` failure.
 - **"550 Permission denied" / cannot change directory** — the target folder does not
   exist on the server. Create it in the control panel File Manager (see One-time setup
   step 4).
