@@ -1,6 +1,8 @@
 name: Deploy to InfinityFree
 
-# Deploys ONLY the custom theme and custom plugin to InfinityFree over FTPS.
+# Deploys ONLY the custom theme and custom plugin to InfinityFree over FTP.
+# (FTPS is not usable: the host rejects the TLS session resumption that the
+# Node-based FTP client requires. See docs/DEPLOYMENT.md.)
 # WordPress core, wp-config.php, uploads/ and other plugins/themes are never touched.
 # Remote files are never deleted (dangerous-clean-slate is disabled).
 
@@ -57,7 +59,7 @@ jobs:
 
   # -------------------------------------------------------------- 2. deploy
   deploy:
-    name: Deploy theme and plugin over FTPS
+    name: Deploy theme and plugin over FTP
     needs: lint
     runs-on: ubuntu-latest
     # Optional manual gate: create an environment called "production" in
@@ -157,7 +159,7 @@ jobs:
           echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Theme | /htdocs/wp-content/themes/workspace-rental/ |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Plugin | /htdocs/wp-content/plugins/workspace-rental/ |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Connection | FTPS (explicit TLS, port 21) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Connection | FTP (port 21) |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Remote deletions | Disabled |" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "WordPress core, wp-config.php, uploads/ and the database were not modified." >> "$GITHUB_STEP_SUMMARY"
