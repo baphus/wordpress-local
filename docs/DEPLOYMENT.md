@@ -105,9 +105,12 @@ The workflow fails fast with a clear message if any secret is missing.
 ## Troubleshooting
 
 - **"GitHub secret FTP_SERVER is not set"** — add the three secrets (see above).
-- **FTPS connection fails** — InfinityFree supports explicit FTPS on port 21. If your
-  account rejects it, change `protocol: ftps` to `protocol: ftp` in both deploy steps
-  (plain FTP, unencrypted) and re-run.
+- **FTPS connection fails** — InfinityFree's FTPS certificate does not validate
+  strictly and its data channel drops when TLS session resumption is enforced, so the
+  workflow sets `security: loose`. This keeps the connection encrypted but stops the
+  server identity from being verified strictly. If your account rejects FTPS entirely,
+  change `protocol: ftps` to `protocol: ftp` in both deploy steps (plain FTP,
+  unencrypted) and re-run.
 - **"550 Permission denied" / cannot change directory** — the target folder does not
   exist on the server. Create it in the control panel File Manager (see One-time setup
   step 4).

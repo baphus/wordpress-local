@@ -95,6 +95,11 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
+          # InfinityFree's FTPS certificate does not validate strictly and its
+          # data channel drops when TLS session resumption is enforced, so the
+          # connection is relaxed. Traffic is still encrypted; the server
+          # identity is not verified. See docs/DEPLOYMENT.md.
+          security: loose
           local-dir: ./site/wp-content/themes/workspace-rental/
           server-dir: /htdocs/wp-content/themes/workspace-rental/
           # Never delete remote files. This is the safe default and is stated
@@ -126,6 +131,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
+          security: loose
           local-dir: ./site/wp-content/plugins/workspace-rental/
           server-dir: /htdocs/wp-content/plugins/workspace-rental/
           dangerous-clean-slate: false
