@@ -399,7 +399,24 @@ class WR_Admin {
 			}
 			if ( $is_post ) {
 				$filter = sanitize_key( wp_unslash( $_POST['wr_filter'] ?? '' ) );
-				$back   = isset( WR_Reservations::STATUSES[ $filter ] ) ? array( 'status' => $filter ) : array();
+				$back   = array();
+				if ( isset( WR_Reservations::STATUSES[ $filter ] ) ) {
+					$back['status'] = $filter;
+				}
+				// Return to the same page, search and sort of the list.
+				$page_no = absint( $_POST['wr_page'] ?? 1 );
+				if ( $page_no > 1 ) {
+					$back['wr_page'] = $page_no;
+				}
+				$search = isset( $_POST['wr_q'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['wr_q'] ) ) ) : '';
+				if ( '' !== $search ) {
+					$back['wr_q'] = $search;
+				}
+				$sort = isset( $_POST['wr_sort'] ) ? sanitize_key( wp_unslash( $_POST['wr_sort'] ) ) : '';
+				if ( in_array( $sort, array( 'customer', 'workspace', 'dates', 'amount', 'status', 'created' ), true ) ) {
+					$back['wr_sort'] = $sort;
+					$back['wr_dir']  = 'desc' === sanitize_key( wp_unslash( $_POST['wr_dir'] ?? '' ) ) ? 'desc' : 'asc';
+				}
 				self::process_reservation_status( $back );
 			}
 		}
@@ -670,11 +687,97 @@ class WR_Admin {
 		}
 
 		$show_archived = ! empty( $_GET['archived'] );
-		$active        = WR_Workspaces::query( false );
-		$archived      = WR_Workspaces::query( true );
-		$workspaces    = $show_archived ? $archived : $active;
-		$notice        = self::notice();
+
+		$counts = WR_Workspaces::count_by_status();
+		$state  = WR_Table::state(
+			array(
+				'filters'  => self::workspace_filter_options(),
+				'sortable' => array( 'name', 'capacity', 'status', 'day_rate', 'month_rate' ),
+				'default'  => 'name:asc',
+			)
+		);
+
+		// The Archived pill (archived=1) and the Archive select are two views of the same switch.
+		if ( $show_archived && '' === $state['filters']['archive'] ) {
+			$state['filters']['archive'] = 'archived';
+		}
+		$show_archived = 'archived' === $state['filters']['archive'];
+
+		$active   = WR_Workspaces::query( false );
+		$archived = WR_Workspaces::query( true );
+
+		$rows = WR_Table::filter(
+			$show_archived ? $archived : $active,
+			$state,
+			array(
+				'search'  => array( 'name', 'type_label', 'status_label', 'description' ),
+				'filters' => array(
+					'status'  => 'status',
+					'type'    => 'type',
+					'archive' => static function ( $workspace ) {
+						return $workspace['archived'] ? 'archived' : 'active';
+					},
+				),
+			)
+		);
+
+		$rows = WR_Table::sort(
+			$rows,
+			$state['sort'],
+			$state['dir'],
+			array(
+				'name'       => 'name',
+				'capacity'   => 'capacity',
+				'status'     => array( __CLASS__, 'workspace_status_rank' ),
+				'day_rate'   => 'day_rate',
+				'month_rate' => 'month_rate',
+			)
+		);
+
+		$paged      = WR_Table::paginate( $rows, $state['page'], $state['per_page'] );
+		$workspaces = $paged['rows'];
+		$pagination = $paged['pagination'];
+		$total      = count( $rows );
+		$notice     = self::notice();
+
+		$table_base = array_merge(
+			array( 'page' => 'wr-workspaces' ),
+			array_filter( array_map( 'strval', $state['filters'] ), 'strlen' )
+		);
+
 		include WR_PATH . 'admin/views/workspaces-list.php';
+	}
+
+	/**
+	 * Filter selects of the workspaces table: name => label and options.
+	 */
+	public static function workspace_filter_options() {
+		return array(
+			'status'  => array(
+				'label'   => 'Status',
+				'options' => array( '' => 'All statuses' ) + WR_Workspaces::STATUSES,
+			),
+			'type'    => array(
+				'label'   => 'Type',
+				'options' => array( '' => 'All types' ) + WR_Workspaces::TYPES,
+			),
+			'archive' => array(
+				'label'   => 'Archive',
+				'options' => array(
+					''         => 'All workspaces',
+					'active'   => 'Active',
+					'archived' => 'Archived',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Sort position of a workspace status, in the order the pills show them.
+	 */
+	public static function workspace_status_rank( $workspace ) {
+		$order = array_flip( array_keys( WR_Workspaces::STATUSES ) );
+		return isset( $order[ $workspace['status'] ] ) ? $order[ $workspace['status'] ] : 99;
 	}
 
 	/**
@@ -710,11 +813,102 @@ class WR_Admin {
 		}
 
 		$show_archived = ! empty( $_GET['archived'] );
-		$active        = WR_Customers::query( false );
-		$archived      = WR_Customers::query( true );
-		$customers     = $show_archived ? $archived : $active;
-		$notice        = self::notice();
+
+		$state = WR_Table::state(
+			array(
+				'filters'  => self::customer_filter_options(),
+				'sortable' => array( 'name', 'phone', 'company', 'bookings', 'created' ),
+				'default'  => 'name:asc',
+			)
+		);
+
+		// The Archived pill (archived=1) and the Archive select are two views of the same switch.
+		if ( $show_archived && '' === $state['filters']['archive'] ) {
+			$state['filters']['archive'] = 'archived';
+		}
+		$show_archived = 'archived' === $state['filters']['archive'];
+
+		$active   = WR_Customers::query( false );
+		$archived = WR_Customers::query( true );
+
+		$rows = WR_Table::filter(
+			$show_archived ? $archived : $active,
+			$state,
+			array(
+				'search'  => array(
+					'name',
+					'email',
+					'phone',
+					'company',
+					'notes',
+				),
+				'filters' => array(
+					'archive' => static function ( $customer ) {
+						return $customer['archived'] ? 'archived' : 'active';
+					},
+				),
+			)
+		);
+
+		$rows = WR_Table::sort(
+			$rows,
+			$state['sort'],
+			$state['dir'],
+			array(
+				'name'    => 'name',
+				'phone'   => static function ( $customer ) {
+					return (string) $customer['phone'];
+				},
+				'company' => static function ( $customer ) {
+					return (string) $customer['company'];
+				},
+				'bookings'=> array( __CLASS__, 'customer_booking_count' ),
+				'created' => array( __CLASS__, 'customer_created_ts' ),
+			)
+		);
+
+		$paged     = WR_Table::paginate( $rows, $state['page'], $state['per_page'] );
+		$customers = $paged['rows'];
+		$pagination = $paged['pagination'];
+		$total     = count( $rows );
+		$notice    = self::notice();
+
+		$table_base = array_merge(
+			array( 'page' => 'wr-customers' ),
+			array_filter( array_map( 'strval', $state['filters'] ), 'strlen' )
+		);
+
 		include WR_PATH . 'admin/views/customers-list.php';
+	}
+
+	/**
+	 * Filter selects of the customers table: name => label and options.
+	 */
+	public static function customer_filter_options() {
+		return array(
+			'archive' => array(
+				'label'   => 'Archive',
+				'options' => array(
+					''         => 'All customers',
+					'active'   => 'Active',
+					'archived' => 'Archived',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Number of reservations for a customer (0 or more).
+	 */
+	public static function customer_booking_count( $customer ) {
+		return count( WR_Reservations::for_customer( $customer['id'] ) );
+	}
+
+	/**
+	 * Created timestamp of a customer, for sorting by newest.
+	 */
+	public static function customer_created_ts( $customer ) {
+		return (int) get_post_timestamp( $customer['id'] );
 	}
 
 	/**
@@ -770,18 +964,156 @@ class WR_Admin {
 			$status = '';
 		}
 
-		$reservations = WR_Reservations::query( $status );
-		$counts       = WR_Reservations::counts();
+		$counts = WR_Reservations::counts();
+		$state  = WR_Table::state(
+			array(
+				'filters'  => self::reservation_filter_options(),
+				'sortable' => array( 'customer', 'workspace', 'dates', 'amount', 'status', 'created' ),
+				'default'  => 'created:desc',
+			)
+		);
+
+		// The quick-filter pill (URL arg) and the Status select narrow the list in the same way.
+		$effective_status = '' !== $state['filters']['status'] ? $state['filters']['status'] : $status;
+
+		$rows = WR_Table::filter(
+			WR_Reservations::query( $effective_status ),
+			$state,
+			array(
+				'search'  => array( 'customer_name', 'workspace_name', 'notes', 'type_label', 'status_label' ),
+				'filters' => array(
+					'status'    => 'status',
+					'workspace' => 'workspace_id',
+					'type'      => 'rental_type',
+					'period'    => array( __CLASS__, 'reservation_period' ),
+				),
+			)
+		);
+
+		$rows = WR_Table::sort(
+			$rows,
+			$state['sort'],
+			$state['dir'],
+			array(
+				'customer'  => 'customer_name',
+				'workspace' => 'workspace_name',
+				'dates'     => 'start',
+				'amount'    => 'amount',
+				'status'    => array( __CLASS__, 'reservation_status_rank' ),
+				'created'   => array( __CLASS__, 'reservation_created_ts' ),
+			)
+		);
+
+		$paged        = WR_Table::paginate( $rows, $state['page'], $state['per_page'] );
+		$reservations = $paged['rows'];
+		$pagination   = $paged['pagination'];
+		$total        = count( $rows );
 		$notice       = self::notice();
+
+		// The table links keep the pill, filters and sort; wr_page is added per page link.
+		$table_base = array_merge(
+			array( 'page' => 'wr-reservations' ),
+			$status ? array( 'status' => $status ) : array(),
+			array_filter( array_map( 'strval', $state['filters'] ), 'strlen' )
+		);
+
 		include WR_PATH . 'admin/views/reservations-list.php';
+	}
+
+	/**
+	 * Filter selects of the reservations table: name => label and options.
+	 * Shared by the controller (state) and the view (rendering).
+	 */
+	public static function reservation_filter_options() {
+		$workspaces = array( '' => 'All workspaces' );
+		foreach ( WR_Workspaces::query( false ) as $workspace ) {
+			$workspaces[ (string) $workspace['id'] ] = $workspace['name'];
+		}
+
+		$statuses = array( '' => 'All statuses' ) + WR_Reservations::STATUSES;
+		$types    = array( '' => 'Any rental type' ) + WR_Reservations::TYPES;
+		$periods  = array(
+			''        => 'Any date',
+			'upcoming'=> 'Upcoming',
+			'current' => 'In progress',
+			'past'    => 'Finished',
+		);
+
+		return array(
+			'status'    => array( 'label' => 'Status', 'options' => $statuses ),
+			'workspace' => array( 'label' => 'Workspace', 'options' => $workspaces ),
+			'type'      => array( 'label' => 'Type', 'options' => $types ),
+			'period'    => array( 'label' => 'Dates', 'options' => $periods ),
+		);
+	}
+
+	/**
+	 * Period of a reservation for the Dates filter: upcoming, current or past.
+	 */
+	public static function reservation_period( $reservation ) {
+		$today = wr_today();
+		if ( $reservation['start'] > $today ) {
+			return 'upcoming';
+		}
+		if ( $reservation['end'] < $today ) {
+			return 'past';
+		}
+		return 'current';
+	}
+
+	/**
+	 * Sort position of a reservation status, in the order the tabs show them.
+	 */
+	public static function reservation_status_rank( $reservation ) {
+		$order = array_flip( array_keys( WR_Reservations::STATUSES ) );
+		return isset( $order[ $reservation['status'] ] ) ? $order[ $reservation['status'] ] : 99;
+	}
+
+	/**
+	 * Created timestamp of a reservation, for sorting by newest.
+	 */
+	public static function reservation_created_ts( $reservation ) {
+		return (int) get_post_timestamp( $reservation['id'] );
 	}
 
 	/**
 	 * Contact messages list (from the public contact form).
 	 */
 	public static function page_messages() {
-		$messages = WR_Messages::query();
-		$notice   = self::notice();
+		$state = WR_Table::state(
+			array(
+				'sortable' => array( 'name', 'subject', 'created' ),
+				'default'  => 'created:desc',
+			)
+		);
+
+		$rows = WR_Table::filter(
+			WR_Messages::query(),
+			$state,
+			array(
+				'search' => array( 'name', 'email', 'phone', 'subject', 'message' ),
+			)
+		);
+
+		$rows = WR_Table::sort(
+			$rows,
+			$state['sort'],
+			$state['dir'],
+			array(
+				'name'    => 'name',
+				'subject' => 'subject',
+				'created' => 'created_ts',
+			)
+		);
+
+		$paged      = WR_Table::paginate( $rows, $state['page'], $state['per_page'] );
+		$messages   = $paged['rows'];
+		$pagination = $paged['pagination'];
+		$total      = count( $rows );
+		$notice     = self::notice();
+
+		$table_base = array( 'page' => 'wr-messages' );
+
 		include WR_PATH . 'admin/views/messages-list.php';
 	}
 

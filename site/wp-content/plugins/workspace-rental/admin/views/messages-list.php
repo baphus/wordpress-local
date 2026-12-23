@@ -1,8 +1,13 @@
 <?php
 /**
- * Contact messages from the public contact form, newest first.
+ * Messages list: contact messages from the public contact form in a
+ * Filament-style table with search, sortable headings and pagination.
  *
- * @var array $messages
+ * @var array  $messages   Rows on the current page.
+ * @var array  $pagination Page model from WR_Table::paginate().
+ * @var int    $total      Rows matching the search.
+ * @var array  $state      Table state from WR_Table::state().
+ * @var array  $table_base Query args kept on links.
  * @var array|null $notice
  */
 
@@ -12,54 +17,107 @@ WR_Admin::render_header( 'messages', $notice );
 ?>
 <div class="wr-page-head">
 	<div>
-		<p class="wr-overline">Inbox</p>
 		<h1 class="wr-page-title">Messages</h1>
-		<p class="wr-page-sub">Notes sent through the contact form on the public site. Reply by email or phone — nothing is sent automatically.</p>
 	</div>
 </div>
 
-<section class="wr-card">
-	<?php if ( empty( $messages ) ) : ?>
-		<div class="wr-empty">
-			<span class="wr-empty__icon"><?php wr_the_icon( 'inbox', 20 ); ?></span>
-			<p>No messages yet.</p>
-			<p class="wr-muted">Messages from the contact page will show up here.</p>
-		</div>
-	<?php else : ?>
-		<?php foreach ( $messages as $message ) : ?>
-			<article class="wr-msg">
-				<span class="wr-avatar wr-avatar--lg" aria-hidden="true"><?php echo esc_html( wr_initials( $message['name'] ) ); ?></span>
-
-				<div class="wr-msg__body">
-					<div class="wr-msg__top">
-						<span class="wr-msg__name"><?php echo esc_html( $message['name'] ); ?></span>
-						<span class="wr-msg__when"><?php echo esc_html( $message['created'] ); ?></span>
+<?php
+WR_Table::render(
+	array(
+		'id'      => 'wr-messages-table',
+		'label'   => 'Messages',
+		'page'    => 'wr-messages',
+		'base'    => $table_base,
+		'total'   => $total,
+		'rows'    => $messages,
+		'page_no' => $pagination['page'],
+		'per_page'=> $state['per_page'],
+		'sort'    => $state['sort'],
+		'dir'     => $state['dir'],
+		'search'  => array(
+			'q'           => $state['q'],
+			'value'       => $state['q'],
+			'label'       => 'Search messages',
+			'placeholder' => 'Search by name, email, subject or message…',
+		),
+		'filters'    => array(),
+		'empty'      => array(
+			'icon'        => 'inbox',
+			'title'       => 'No messages yet.',
+			'hint'        => 'Messages from the contact page will show up here.',
+			'no_results'  => 'No messages match your search.',
+		),
+		'pagination' => $pagination,
+		'columns'    => array(
+			array(
+				'key'    => 'name',
+				'label'  => 'From',
+				'sort'   => true,
+				'render' => static function ( $message ) {
+					ob_start();
+					?>
+					<div class="wr-table__person">
+						<span class="wr-avatar" aria-hidden="true"><?php echo esc_html( wr_initials( $message['name'] ) ); ?></span>
+						<span class="wr-table__person-text">
+							<span class="wr-table__title"><?php echo esc_html( $message['name'] ); ?></span>
+							<a class="wr-sub" href="mailto:<?php echo esc_attr( $message['email'] ); ?>" title="Reply to <?php echo esc_attr( $message['name'] ); ?>"><?php echo esc_html( $message['email'] ); ?></a>
+						</span>
 					</div>
-					<?php if ( $message['subject'] ) : ?>
-						<p class="wr-msg__subject"><?php echo esc_html( $message['subject'] ); ?></p>
-					<?php endif; ?>
-					<p class="wr-msg__text"><?php echo nl2br( esc_html( $message['message'] ) ); ?></p>
-					<div class="wr-msg__contact">
-						<a href="mailto:<?php echo esc_attr( $message['email'] ); ?>" title="Reply to <?php echo esc_attr( $message['name'] ); ?>">
-							<?php wr_the_icon( 'mail', 14 ); ?>
-							<?php echo esc_html( $message['email'] ); ?>
-						</a>
-						<?php if ( $message['phone'] ) : ?>
-							<span><?php wr_the_icon( 'phone', 14 ); ?><?php echo esc_html( $message['phone'] ); ?></span>
-						<?php endif; ?>
-					</div>
-				</div>
-
-				<div class="wr-msg__actions">
+					<?php
+					return ob_get_clean();
+				},
+			),
+			array(
+				'key'    => 'subject',
+				'label'  => 'Message',
+				'sort'   => true,
+				'render' => static function ( $message ) {
+					$html = '';
+					if ( $message['subject'] ) {
+						$html .= '<span class="wr-table__title">' . esc_html( $message['subject'] ) . '</span>';
+					}
+					$html .= '<span class="wr-sub wr-msg__excerpt">' . esc_html( wp_trim_words( $message['message'], 18, '…' ) ) . '</span>';
+					return $html;
+				},
+			),
+			array(
+				'key'    => 'phone',
+				'label'  => 'Phone',
+				'class'  => 'wr-nowrap',
+				'render' => static function ( $message ) {
+					return esc_html( $message['phone'] ?: '—' );
+				},
+			),
+			array(
+				'key'    => 'created',
+				'label'  => 'Received',
+				'sort'   => true,
+				'class'  => 'wr-nowrap',
+				'render' => static function ( $message ) {
+					return esc_html( $message['created'] );
+				},
+			),
+			array(
+				'key'        => 'actions',
+				'label'      => '<span class="screen-reader-text">Actions</span>',
+				'label_html' => true,
+				'class'      => 'wr-table__actions',
+				'render'     => static function ( $message ) {
+					ob_start();
+					?>
+					<a class="wr-btn wr-btn--sm wr-btn--ghost" href="mailto:<?php echo esc_attr( $message['email'] ); ?>" title="Reply to <?php echo esc_attr( $message['name'] ); ?>">Reply</a>
 					<form method="post" class="wr-inline" action="<?php echo esc_url( WR_Admin::url( 'wr-messages' ) ); ?>">
 						<?php wp_nonce_field( 'wr_item_action' ); ?>
 						<input type="hidden" name="wr_action" value="delete_message">
 						<input type="hidden" name="id" value="<?php echo esc_attr( $message['id'] ); ?>">
-						<button type="submit" class="wr-btn wr-btn--sm wr-btn--ghost wr-btn--icon" aria-label="Delete message from <?php echo esc_attr( $message['name'] ); ?>" title="Delete message" data-confirm="Delete this message permanently?"><?php wr_the_icon( 'trash', 16 ); ?></button>
+						<button type="submit" class="wr-btn wr-btn--sm wr-btn--danger" data-confirm="Delete this message permanently?">Delete</button>
 					</form>
-				</div>
-			</article>
-		<?php endforeach; ?>
-	<?php endif; ?>
-</section>
+					<?php
+					return ob_get_clean();
+				},
+			),
+		),
+	)
+);
+?>
 <?php WR_Admin::render_footer(); ?>

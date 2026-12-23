@@ -22,6 +22,7 @@ require_once WR_PATH . 'includes/class-wr-reservations.php';
 require_once WR_PATH . 'includes/class-wr-messages.php';
 require_once WR_PATH . 'includes/class-wr-stats.php';
 require_once WR_PATH . 'includes/class-wr-inquiry.php';
+require_once WR_PATH . 'includes/class-wr-table.php';
 require_once WR_PATH . 'includes/class-wr-admin.php';
 
 register_activation_hook( __FILE__, 'wr_activate' );

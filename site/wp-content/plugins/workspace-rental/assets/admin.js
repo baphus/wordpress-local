@@ -62,7 +62,7 @@
 	} );
 
 	document.addEventListener( 'click', function ( event ) {
-		document.querySelectorAll( '[data-wr-menu][open]' ).forEach( function ( menu ) {
+		document.querySelectorAll( '[data-wr-menu][open], [data-wr-filterbox][open]' ).forEach( function ( menu ) {
 			if ( ! menu.contains( event.target ) ) {
 				menu.open = false;
 			}
@@ -108,7 +108,7 @@
 
 	document.addEventListener( 'keydown', function ( event ) {
 		if ( event.key === 'Escape' ) {
-			document.querySelectorAll( '[data-wr-menu][open]' ).forEach( function ( m ) {
+			document.querySelectorAll( '[data-wr-menu][open], [data-wr-filterbox][open]' ).forEach( function ( m ) {
 				m.open = false;
 			} );
 			if ( shell && shell.classList.contains( 'is-nav-open' ) ) {
@@ -452,6 +452,42 @@
 			update();
 		}
 	}
+
+	/* -----------------------------------------------------------------
+	 * Table search: submit the GET form after typing stops
+	 * -------------------------------------------------------------- */
+
+	document.querySelectorAll( '[data-wr-table-search]' ).forEach( function ( input ) {
+		var form = input.form;
+		if ( ! form ) {
+			return;
+		}
+		var timer = 0;
+		var last = input.value;
+
+		input.addEventListener( 'input', function () {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( function () {
+				if ( input.value === last ) {
+					return;
+				}
+				last = input.value;
+				// Empty the page number so a new search starts at page 1.
+				var pageInput = form.querySelector( 'input[name="wr_page"]' );
+				if ( pageInput ) {
+					pageInput.remove();
+				}
+				form.submit();
+			}, 400 );
+		} );
+
+		// Enter submits straight away; cancel the pending timer.
+		input.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Enter' ) {
+				window.clearTimeout( timer );
+			}
+		} );
+	} );
 
 	/* -----------------------------------------------------------------
 	 * Confirm destructive buttons

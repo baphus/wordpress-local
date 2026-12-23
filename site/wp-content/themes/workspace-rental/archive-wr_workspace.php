@@ -60,9 +60,6 @@ $wr_fallbacks = array( 'space-office-a.jpg', 'space-office-b.jpg', 'space-desk-d
 					<article class="ws-item">
 						<a class="ws-item__media" href="<?php echo esc_url( $wr_ws['url'] ); ?>" tabindex="-1" aria-hidden="true">
 							<img src="<?php echo esc_url( $wr_photo ); ?>" alt="" width="900" height="600" loading="lazy">
-							<?php if ( 'available' !== $wr_ws['status'] ) : ?>
-								<span class="ws-item__status"><?php wr_chip( $wr_ws['status'], $wr_ws['status_label'] ); ?></span>
-							<?php endif; ?>
 						</a>
 
 						<div class="ws-item__title">

@@ -126,14 +126,6 @@
 	transform: scale(1.04);
 }
 
-.ws-item__status {
-	position: absolute;
-	top: 16px;
-	left: 16px;
-	z-index: 1;
-	background: var(--surface);
-}
-
 /* The name tab is a page-coloured notch in the photo's bottom-left corner. */
 .ws-item__media,
 .ws-item__title {

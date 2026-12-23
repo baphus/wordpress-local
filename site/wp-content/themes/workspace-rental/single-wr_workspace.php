@@ -97,16 +97,21 @@ $wr_gallery = array(
 					</div>
 				<?php endif; ?>
 
-				<?php if ( $wr_available ) : ?>
-					<a class="btn btn--primary btn--lg btn--block" href="#inquiry">Send a booking inquiry</a>
-					<p class="small muted">No payment online. Staff confirm availability and the final rate first.</p>
-				<?php else : ?>
-					<p class="unavailable-note">
-						<?php wr_chip( $wr_ws['status'], $wr_ws['status_label'] ); ?>
-						This workspace isn't accepting booking inquiries right now.
-					</p>
-					<a class="btn btn--secondary btn--block" href="<?php echo esc_url( wr_theme_page_url( 'contact' ) ); ?>">Contact us</a>
-				<?php endif; ?>
+				<div class="rate-card__foot">
+					<?php if ( $wr_available ) : ?>
+						<a class="btn btn--primary btn--lg btn--block" href="#inquiry">Send a booking inquiry</a>
+						<p class="small muted">No payment online. Staff confirm availability and the final rate first.</p>
+					<?php else : ?>
+						<p class="rate-status rate-status--<?php echo esc_attr( $wr_ws['status'] ); ?>">
+							<span class="rate-status__dot" aria-hidden="true"></span>
+							<span class="rate-status__text">
+								<span class="rate-status__label"><?php echo esc_html( $wr_ws['status_label'] ); ?></span>
+								<span class="rate-status__note">Not taking booking inquiries right now</span>
+							</span>
+						</p>
+						<a class="btn btn--secondary btn--block" href="<?php echo esc_url( wr_theme_page_url( 'contact' ) ); ?>">Contact us</a>
+					<?php endif; ?>
+				</div>
 			</div>
 		</aside>
 	</div>

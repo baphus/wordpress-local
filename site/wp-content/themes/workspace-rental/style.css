@@ -1256,9 +1256,86 @@ a.rate-list__row:hover .rate-list__go {
 	border-bottom: 1px solid var(--border);
 }
 
+.rate-card__foot {
+	padding-top: 20px;
+}
+
+.rate-card__foot .btn {
+	margin-top: 16px;
+}
+
+.rate-card__foot .small {
+	margin-top: 12px;
+}
+
 .rate-card__label {
 	font-size: 13px;
 	color: var(--text-2);
+}
+
+/* Status banner: a full-width block that states the status in words, instead of a
+   floating chip beside the copy. Accent colour comes from the status slug. */
+.rate-status {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 16px;
+	padding: 12px 14px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--primary-tint);
+	color: var(--text);
+}
+
+.rate-status__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--rate-status-accent, currentColor);
+}
+
+.rate-status__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.rate-status__label {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: 0.01em;
+	color: var(--rate-status-accent, var(--text));
+}
+
+.rate-status__note {
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--text-2);
+}
+
+.rate-status--available,
+.rate-status--approved,
+.rate-status--occupied {
+	background: rgba(16, 185, 129, 0.1);
+	border-color: rgba(16, 185, 129, 0.28);
+	--rate-status-accent: #047857;
+}
+
+.rate-status--pending,
+.rate-status--maintenance {
+	background: rgba(245, 158, 11, 0.12);
+	border-color: rgba(245, 158, 11, 0.32);
+	--rate-status-accent: #b45309;
+}
+
+.rate-status--rejected,
+.rate-status--cancelled {
+	background: rgba(239, 68, 68, 0.1);
+	border-color: rgba(239, 68, 68, 0.3);
+	--rate-status-accent: #b91c1c;
 }
 
 .rate-card__value {
@@ -1280,22 +1357,8 @@ a.rate-list__row:hover .rate-list__go {
 	color: var(--text-2);
 }
 
-.rate-card .btn {
-	margin-top: 20px;
-}
-
 .rate-card .small {
 	margin-top: 12px;
-}
-
-.unavailable-note {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 8px;
-	margin-top: 16px;
-	font-size: 14px;
-	color: var(--text-2);
 }
 
 /* ---------- Inquiry form ---------- */

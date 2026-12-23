@@ -1160,6 +1160,20 @@ html:not([data-wr-theme]) .wr-iconbtn__moon {
 	overflow: visible;
 }
 
+/* The table card holds the filter popover, so it must not clip its own contents.
+   The corners stay rounded: the table wrap and foot clip themselves. */
+.wr-card.wr-table-card {
+	overflow: visible;
+}
+
+.wr-card.wr-table-card > .wr-table-wrap {
+	border-radius: 0 0 12px 12px;
+}
+
+.wr-card.wr-table-card > .wr-table__foot {
+	border-radius: 0 0 12px 12px;
+}
+
 .wr-admin .wr-card__title {
 	margin: 0 0 16px;
 	font-family: var(--wr-font-display);
@@ -2051,6 +2065,484 @@ html:not([data-wr-theme]) .wr-iconbtn__moon {
 .wr-table--rows td {
 	padding-top: 14px;
 	padding-bottom: 14px;
+}
+
+/* Filament-style table chrome: search box + filter controls above the table,
+   sortable column headings, and numbered pagination below. */
+
+.wr-table__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 12px;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--wr-border);
+}
+
+.wr-table__search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: 1 1 240px;
+	min-width: 0;
+	max-width: 380px;
+}
+
+/* The search box and the quick pills share the first row; the Filters trigger
+   follows the pills on the same row, and Reset sits at the far right. */
+.wr-table__toolbar:has( .wr-table__quick ) .wr-table__search {
+	flex: 0 1 340px;
+}
+
+.wr-table__quick {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.wr-table__toolbar:has( .wr-table__filters ) .wr-table__filters {
+	flex: 0 0 auto;
+	min-width: 0;
+}
+
+.wr-table__search-icon {
+	position: absolute;
+	left: 12px;
+	display: grid;
+	place-items: center;
+	color: var(--wr-text-3);
+	pointer-events: none;
+}
+
+.wr-admin .wr-table__search .wr-table__search-input {
+	width: 100%;
+	height: 38px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 38px 0 36px;
+	border: 1px solid var(--wr-border);
+	border-radius: 8px;
+	background: var(--wr-surface);
+	box-shadow: none;
+	color: var(--wr-text);
+	font-family: var(--wr-font-body);
+	font-size: 14px;
+	line-height: 1.4;
+	transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wr-admin .wr-table__search .wr-table__search-input::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+}
+
+.wr-admin .wr-table__search .wr-table__search-input::placeholder {
+	color: var(--wr-text-3);
+	opacity: 1;
+}
+
+.wr-admin .wr-table__search .wr-table__search-input:hover {
+	border-color: var(--wr-border-strong);
+}
+
+.wr-admin .wr-table__search .wr-table__search-input:focus {
+	border-color: var(--wr-primary);
+	box-shadow: var(--wr-ring);
+	outline: none;
+}
+
+.wr-table__search-btn {
+	position: absolute;
+	right: 4px;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--wr-text-3);
+	cursor: pointer;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wr-table__search-btn:hover {
+	background: var(--wr-hover-bg);
+	color: var(--wr-text);
+}
+
+/* Filters: one "Filters" trigger that opens a panel holding every filter select. */
+
+.wr-table__filters {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.wr-table__filterbox {
+	position: relative;
+}
+
+.wr-table__filterbtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 38px;
+	padding: 0 12px;
+	border: 1px solid var(--wr-border);
+	border-radius: 8px;
+	background: var(--wr-surface);
+	color: var(--wr-text-2);
+	font-family: var(--wr-font-body);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1;
+	list-style: none;
+	cursor: pointer;
+	transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.wr-table__filterbtn::-webkit-details-marker {
+	display: none;
+}
+
+.wr-table__filterbtn:hover {
+	border-color: var(--wr-border-strong);
+	color: var(--wr-text);
+}
+
+.wr-table__filterbtn.is-active {
+	border-color: var(--wr-primary);
+	background: var(--wr-primary-soft);
+	color: var(--wr-primary-ink);
+}
+
+.wr-table__filterbtn > .wr-icon:last-child {
+	transition: transform 150ms ease;
+}
+
+.wr-table__filterbox[open] .wr-table__filterbtn > .wr-icon:last-child {
+	transform: rotate(180deg);
+}
+
+.wr-table__filtercount {
+	display: inline-grid;
+	place-items: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9999px;
+	background: var(--wr-primary);
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.wr-table__filterpanel {
+	position: absolute;
+	top: calc( 100% + 8px );
+	left: 0;
+	z-index: 30;
+	width: 320px;
+	max-width: calc( 100vw - 48px );
+	padding: 16px;
+	border: 1px solid var(--wr-border);
+	border-radius: 8px;
+	background: var(--wr-surface);
+	box-shadow: var(--wr-shadow-pop);
+}
+
+.wr-table__filterpanel-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--wr-text-3);
+}
+
+.wr-admin .wr-table__filterclear {
+	border-radius: 4px;
+	color: var(--wr-primary-ink);
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: 0;
+	text-transform: none;
+	transition: color 150ms ease;
+}
+
+.wr-admin .wr-table__filterclear:hover {
+	color: var(--wr-primary-hover);
+	text-decoration: underline;
+}
+
+.wr-admin .wr-table__filterclear.is-disabled {
+	color: var(--wr-text-3);
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.wr-table__filterfield {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 12px;
+}
+
+.wr-table__filterfield-label {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--wr-text-2);
+}
+
+.wr-table__filterfield-control {
+	position: relative;
+	display: block;
+}
+
+.wr-table__filterfield-control::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 12px;
+	width: 14px;
+	height: 14px;
+	margin-top: -7px;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c9c9c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+	pointer-events: none;
+}
+
+.wr-admin .wr-table__filterfield .wr-table__select {
+	width: 100%;
+	max-width: none;
+	height: 38px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 36px 0 12px;
+	border: 1px solid var(--wr-border);
+	border-radius: 6px;
+	background: var(--wr-surface);
+	background-image: none;
+	box-shadow: none;
+	appearance: none;
+	-webkit-appearance: none;
+	color: var(--wr-text);
+	font-family: var(--wr-font-body);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1.4;
+	cursor: pointer;
+	transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wr-admin .wr-table__filterfield .wr-table__select:hover {
+	border-color: var(--wr-border-strong);
+	background-color: var(--wr-surface);
+	box-shadow: none;
+}
+
+.wr-admin .wr-table__filterfield .wr-table__select:focus,
+.wr-admin .wr-table__filterfield .wr-table__select:focus-visible {
+	border-color: var(--wr-primary);
+	box-shadow: var(--wr-ring);
+	outline: none;
+}
+
+.wr-table__filterpanel-actions {
+	display: flex;
+	gap: 8px;
+	padding-top: 4px;
+}
+
+.wr-table__filterpanel-actions .wr-btn {
+	flex: 1;
+}
+
+/* Quick-filter pills (Pending, Approved, Completed) that sit next to Filters. */
+
+.wr-admin .wr-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 38px;
+	padding: 0 12px;
+	border: 1px solid var(--wr-border);
+	border-radius: 9999px;
+	background: var(--wr-surface);
+	color: var(--wr-text-2);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+	transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.wr-admin .wr-pill:hover {
+	border-color: var(--wr-border-strong);
+	color: var(--wr-text);
+}
+
+.wr-admin .wr-pill.is-active {
+	border-color: var(--wr-primary);
+	background: var(--wr-primary);
+	color: #ffffff;
+}
+
+.wr-pill__count {
+	font-variant-numeric: tabular-nums;
+	opacity: 0.7;
+}
+
+.wr-admin .wr-pill.is-active .wr-pill__count {
+	opacity: 0.85;
+}
+
+.wr-table__reset {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	padding: 6px 8px;
+	border-radius: 6px;
+	color: var(--wr-text-2);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wr-table__reset:hover {
+	background: var(--wr-hover-bg);
+	color: var(--wr-text);
+}
+
+.wr-admin .wr-table__sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	transition: color 150ms ease;
+}
+
+.wr-admin .wr-table__sort:hover {
+	color: var(--wr-text);
+}
+
+.wr-table__sort-icon {
+	display: grid;
+	place-items: center;
+	opacity: 0.45;
+	transition: opacity 150ms ease, color 150ms ease;
+}
+
+.wr-table__sort.is-sorted {
+	color: var(--wr-text);
+}
+
+.wr-table__sort.is-sorted .wr-table__sort-icon {
+	opacity: 1;
+	color: var(--wr-primary);
+}
+
+.wr-table__foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 20px;
+	border-top: 1px solid var(--wr-border);
+}
+
+.wr-pager {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	flex-wrap: wrap;
+}
+
+.wr-pager__text {
+	margin-right: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--wr-text-2);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.wr-pager__gap {
+	display: inline-grid;
+	place-items: center;
+	min-width: 30px;
+	height: 32px;
+	color: var(--wr-text-3);
+	font-size: 13px;
+}
+
+.wr-admin .wr-pager__page {
+	display: inline-grid;
+	place-items: center;
+	min-width: 32px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 6px;
+	color: var(--wr-text-2);
+	font-size: 13px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wr-admin .wr-pager__page:hover {
+	background: var(--wr-hover-bg);
+	color: var(--wr-text);
+}
+
+.wr-admin .wr-pager__page.is-active {
+	background: var(--wr-primary);
+	color: #ffffff;
+}
+
+.wr-admin .wr-pager__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: 6px;
+	color: var(--wr-text-2);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wr-admin .wr-pager__btn:hover {
+	background: var(--wr-hover-bg);
+	color: var(--wr-text);
+}
+
+.wr-pager__btn.is-disabled {
+	color: var(--wr-text-3);
+	opacity: 0.6;
+	pointer-events: none;
 }
 
 .wr-rate {
